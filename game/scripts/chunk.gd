@@ -108,6 +108,8 @@ func advance() -> bool:
 		feature(source[cursor])
 		cursor+=1
 		return false
+	if start==0 and route.depot:
+		preload("res://scripts/station.gd").departure(self)
 	worn_road()
 	for st in route.stops:
 		if st.s>=start and st.s<stop:
@@ -134,6 +136,13 @@ func repairs(s:float):
 
 func road_piece(s: float):
 	repairs(s)
+	if route.depot and s>=-32 and s<120:
+		var frame:=route.pose(s,-route.half(s))
+		var target:=route.pose(s+4,-route.half(s+4))
+		strip(asphalt,frame,target,-34,-0.08,0.029,Color("b0aca2"),0,Rect2(0,-fposmod(s,16)/16-0.25,7,0.25))
+		if int(s)%8==0:
+			strip(blocks,frame,target,-2.6,-2.45,0.043,LINE,0)
+		if s<48: strip(blocks,frame,target,-9.5,-9.35,0.043,GOLD,0)
 	if route.west:
 		highway(s)
 		return
@@ -169,7 +178,7 @@ func road_piece(s: float):
 	for side in [-1,1]:
 		var x: float = -w-0.36 if side<0 else right+0.28
 		var change: float = (v-w)*side
-		if junction:
+		if junction or (side<0 and route.depot and s>=-32 and s<120):
 			continue
 		strip(blocks,a,b,x-0.07,x+0.07,0.025,LINE,change)
 		var base: float = x+side*1.85
@@ -185,7 +194,7 @@ func road_piece(s: float):
 		blocks.beam(a*Vector3(x+side*0.33,0.08,0),b*Vector3(x+change+side*0.33,0.08,0),
 			0.28,(INK if s>4200 else Color("d64735")) if int(s/4) % 2 else LINE,0.17)
 	# Drain grilles and a planted pedestrian verge on Airport Road.
-	if not junction and a.origin.y<0.12:
+	if not junction and a.origin.y<0.12 and (not route.depot or s>=120):
 		var left := -w-0.96
 		if int(s)%24==0:
 			strip(detail,a,b,left-0.68,left,0.176,Color("666962"),w-v)
@@ -242,6 +251,7 @@ func road_piece(s: float):
 			blocks.beam(a*Vector3(x,0.55,0),b*Vector3(x+(v-w)*signf(x),0.55,0),0.3,CONCRETE,1.1)
 
 func streetscape(s: float):
+	if route.depot and s>=-40 and s<120: return
 	var site:=Junction.nearest(route,s,146)
 	if site>=0:
 		Junction.verges(self,site,s)

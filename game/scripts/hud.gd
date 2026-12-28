@@ -126,7 +126,7 @@ var has_prompt:=false
 func prompt():
 	var text: String=game.message if game.timeout>0 else ""
 	var st=game.route.stops[game.next]
-	var d: float=st.s-game.s
+	var d: float=INF if game.free_drive else st.s-game.s
 	if absf(d)<=28 and not game.camera.rear and not game.bus.door_open:
 		stop_meter(d)
 	if absf(d)<11:
@@ -209,7 +209,7 @@ func routes():
 	draw_rect(Rect2(Vector2.ZERO,ws),Color("06172697"))
 	var p := (ws-Vector2(836,646))*0.5
 	panel(Rect2(p,Vector2(836,646)),Color("091b29fa"),29,LINE)
-	txt(p+Vector2(32,49),"Choose your route",29)
+	button("Drivers",Rect2(p+Vector2(32,14),Vector2(380,49)),"Drivers   /   Free Drive   /   Terminals",true)
 	button("Updates",Rect2(p+Vector2(430,14),Vector2(204,49)),game.updates.label(),game.updates.label()!="Updates")
 	button("Pause",Rect2(p+Vector2(650,14),Vector2(154,49)),"Resume")
 	for row in 2:
@@ -246,7 +246,7 @@ func settings():
 	draw_rect(Rect2(Vector2.ZERO,ws),Color("041320a8"))
 	var p := (ws-Vector2(770,616))*0.5
 	panel(Rect2(p,Vector2(770,616)),INK,27,Color("577380"))
-	txt(p+Vector2(38,57),"Trip complete" if game.complete else "Drive settings",32)
+	button("Drivers",Rect2(p+Vector2(38,18),Vector2(246,54)),"Drivers   /   Free Drive",true)
 	button("Updates",Rect2(p+Vector2(298,18),Vector2(175,54)),game.updates.label(),game.updates.label()!="Updates")
 	if game.checkpoint.enabled and not game.checkpoint.hold and not game.complete:
 		button("Save",Rect2(p+Vector2(489,18),Vector2(241,54)),game.checkpoint.label(),Time.get_ticks_msec()<game.checkpoint.manual_until and not game.checkpoint.failed)
@@ -254,7 +254,7 @@ func settings():
 		txt(p+Vector2(729,53),"DHAKA    /    CITY COACH",16,LIME,2)
 	txt(p+Vector2(39,94),"%d stops     •     %d Tk     •     %d%% damage     •     %.2f km"%[game.served,game.fare,game.damage,game.journey.metres/1000],18,MUTED)
 	if game.complete:
-		txt(p+Vector2(385,141),(("Cox’s Bazar   /   Chattogram   /   Dhaka" if game.route.coast else "Chapai   /   Rajshahi   /   Dhaka") if game.route.inbound else "Dhaka   /   Chattogram   /   Inani Beach" if game.route.coast else "Dhaka   /   Rajshahi   /   Chapai" if game.route.west else "Mirpur 10   /   Farmgate   /   Motijheel   /   Jatrabari"),24,SNOW,1)
+		txt(p+Vector2(385,141),(("Cox’s Bazar   /   Chattogram   /   Dhaka" if game.route.coast else "Chapai   /   Rajshahi   /   Dhaka") if game.route.inbound else "Dhaka   /   Chattogram   /   Inani Beach" if game.route.coast else "Dhaka   /   Rajshahi   /   Chapai" if game.route.west else game.route.stops[0].name+"   /   "+game.route.stops[-1].name),24,SNOW,1)
 		var trip=game.journey
 		txt(p+Vector2(385,179),"%d/%d stops   •   %d boarded   •   %s %d%%   •   %s"%[game.served,game.route.stops.size(),trip.boarded,trip.mood(),roundi(trip.comfort),trip.time_label()],19,GOLD,1)
 		txt(p+Vector2(385,526),"Missions     %d / 4 completed    •    +%d Tk included"%[game.missions.count(),game.missions.earned()],21,LIME,1)
@@ -287,14 +287,14 @@ func settings():
 	button("Pace",Rect2(p+Vector2(38,320),Vector2(207,47)),"Pace   /   2×" if game.fast else "Pace   /   1×",game.fast)
 	button("Layout",Rect2(p+Vector2(258,320),Vector2(244,47)),"Cab   /   Left" if game.camera.city_cab else "Cab   /   Right",game.camera.city_cab)
 	button("Hands",Rect2(p+Vector2(515,320),Vector2(215,47)),"Hands ON" if game.camera.hands else "Hands OFF",game.camera.hands)
-	txt(p+Vector2(39,388),"Stop at green bays and open Door. Hold brake to reverse.",18)
+	txt(p+Vector2(39,388),"Free Drive   /   Choose Drivers to change roads" if game.free_drive else "Stop at green bays and open Door. Hold brake to reverse.",18)
 	button("Routes",Rect2(p+Vector2(38,399),Vector2(440,48)),"Routes   /   Dhaka • Chapai • Cox’s Bazar",true)
 	button("Wide",Rect2(p+Vector2(492,399),Vector2(238,48)),"Wide cab ON" if game.camera.wide else "Wide cab",game.camera.wide)
 	txt(p+Vector2(39,468),"Perfect stops    ×%d now    •    Best ×%d    •    %d Tk bonus"%[game.streak,game.best_streak,game.stop_bonus],16,GOLD)
 	button("Restart",Rect2(p+Vector2(38,475),Vector2(200,60)),"New trip")
 	button("Recover",Rect2(p+Vector2(256,475),Vector2(209,60)),"Recover bus")
 	button("Pause",Rect2(p+Vector2(482,475),Vector2(248,60)),"Resume",true)
-	button("Missions",Rect2(p+Vector2(38,548),Vector2(200,52)),"Missions   %d / 4"%game.missions.count(),true)
+	button("DriversFree" if game.free_drive else "Missions",Rect2(p+Vector2(38,548),Vector2(200,52)),"Terminals" if game.free_drive else "Missions   %d / 4"%game.missions.count(),true)
 	button("Music",Rect2(p+Vector2(256,548),Vector2(150,52)),"Music")
 	txt(p+Vector2(726,581),"© OpenStreetMap contributors",14,MUTED,2)
 

@@ -179,7 +179,7 @@ func instruments(h,g):
 	if not expanded:
 		var label: String="Missions  %d/4"%g.missions.count()
 		if g.missions.flash>0: label="+%d Tk   •   Goal"%g.missions.recent
-		h.button("Missions",Rect2(edge+224,79,167,50),label,g.missions.flash>0)
+		h.button("DriversFree" if g.free_drive else "Missions",Rect2(edge+224,79,167,50),"Terminals" if g.free_drive else label,g.missions.flash>0)
 	if expanded:
 		var b=g.bus
 		var ids:=["SigL","Hazard","SigR","Lights","Wipers","L glass","R glass"]
@@ -200,7 +200,7 @@ func instruments(h,g):
 	var compact: bool=absf(st.s-g.s)<=28 or g.camera.rear
 	var tag:=Vector2(edge+237,13) if compact else Vector2(x-151,82)
 	h.panel(Rect2(tag,Vector2(251 if compact else 302,59)),NIGHT,11,EDGE)
-	h.txt(tag+Vector2(13,20),"DROP OFF" if g.next==g.route.stops.size()-1 else ("TICKET COUNTER   /   KEEP LEFT" if dist<120 else "PICKUP   /   DROP OFF"),12,MINT)
+	h.txt(tag+Vector2(13,20),"FREE DRIVE    /    WAYPOINT" if g.free_drive else "DROP OFF" if g.next==g.route.stops.size()-1 else ("TICKET COUNTER   /   KEEP LEFT" if dist<120 else "PICKUP   /   DROP OFF"),12,MINT)
 	h.txt(tag+Vector2(13,46),st.name,18)
 	if not compact: h.txt(tag+Vector2(289,40),"%.1f km"%(dist/1000) if dist>=1000 else "%d m"%roundi(dist),21,GOLD,2)
 	var p:=Vector2(w-edge-223,y-269)

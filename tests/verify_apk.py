@@ -18,6 +18,11 @@ with ZipFile(sys.argv[1]) as apk:
     assert "lib/arm64-v8a/libgodot_android.so" in apk.namelist()
     assert "assets/scripts/radio.gdc" in apk.namelist()
     assert "assets/scripts/main.gdc" in apk.namelist()
+    assert "assets/scripts/drivers.gdc" in apk.namelist()
+    for city in ("north", "airport", "savar"):
+        for suffix in ("", "-back"):
+            path = f"data/{city}{suffix}.geojson"
+            assert apk.read("assets/" + path) == (Path("game") / path).read_bytes()
     assert not any(n.endswith((".keystore", ".p12", ".jks")) for n in apk.namelist())
     assert "assets/scripts/trip_store.gdc" in apk.namelist()
     for sky in ("shanghai_bund_1k", "urban_street_01_1k"):

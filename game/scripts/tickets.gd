@@ -21,7 +21,7 @@ func capacity(g) -> int:
 	return mini(12,42-g.passengers+leaving(g))
 
 func available(g) -> bool:
-	return not pending and not g.complete and not g.bus.door_open and g.next<g.route.stops.size()-1 and absf(g.s-g.route.stops[g.next].s)<11 and absf(g.speed)<0.1 and g.x<g.route.lane(g.s,0)+1.3 and capacity(g)>0 and g.roadside.time_left<=0
+	return not g.free_drive and not pending and not g.complete and not g.bus.door_open and g.next<g.route.stops.size()-1 and absf(g.s-g.route.stops[g.next].s)<11 and absf(g.speed)<0.1 and g.x<g.route.lane(g.s,0)+1.3 and capacity(g)>0 and g.roadside.time_left<=0
 
 func km(g) -> float:
 	return (g.route.stops[dest].s-g.route.stops[g.next].s)/1000.0

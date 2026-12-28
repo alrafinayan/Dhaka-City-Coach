@@ -73,6 +73,7 @@ void fragment(){
 		film+=max(0.0,src.r-src.b)*vec3(0.072,0.008,-0.038);
 		film+=max(bloom-vec3(0.43),vec3(0.0))*vec3(0.13,0.094,0.066);
 	}
+	film+=0.19*max(film,vec3(0.0))*(1.0-clamp(film,0.0,1.0));
 	float edge=smoothstep(0.29,0.76,length(p-0.5));
-	COLOR=vec4(clamp(film*(1.0-(noir?0.15:0.092)*edge),0.0,1.0),1.0);
+	COLOR=vec4(clamp(film*(1.0-(noir?0.10:0.058)*edge),0.0,1.0),1.0);
 }

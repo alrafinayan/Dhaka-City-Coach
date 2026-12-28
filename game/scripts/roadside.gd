@@ -38,7 +38,7 @@ func start(g, kind: String):
 
 func tick(g,dt: float,travel: float):
 	if not g.route.west: return
-	fuel=maxf(0,fuel-absf(travel)*(0.00032+0.00006*g.passengers/42.0))
+	if not g.free_drive: fuel=maxf(0,fuel-absf(travel)*(0.00032+0.00006*g.passengers/42.0))
 	if activity.is_empty(): return
 	time_left-=dt
 	if time_left>0: return

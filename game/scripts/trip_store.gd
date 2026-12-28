@@ -3,6 +3,7 @@ extends RefCounted
 # Two alternating slots ensure an interrupted save leaves a complete previous
 # checkpoint. State is deliberately small and contains no device identifiers.
 var prefix := "user://trip"
+var saved_x:=0.0
 var serial := 0
 var elapsed := 0.0
 var enabled := OS.has_feature("android")
@@ -61,12 +62,15 @@ func restore(game) -> bool:
 	# Never interpret metres from a retired corridor as progress on another road.
 	if not data.get("west",false) and data.get("city","")!="mirpur-v3": return false
 	var minimum:=12 if data.get("active",false)==true else 23
-	if data.metres>=minimum: game.switch_map(data.get("west",false)==true,data.get("coast",false)==true,data.get("inbound",false)==true)
+	var city=str(data.get("alignment","dhaka"))
+	if not game.Network.valid(city): return false
+	saved_x=preference(data,"lateral",0,-24,24)
+	if data.metres>=minimum: game.switch_map(data.get("west",false)==true,data.get("coast",false)==true,data.get("inbound",false)==true,city,data.get("depot",false)==true)
 	if data.metres<minimum or data.metres>=game.route.length or data.next<0 or data.next>=game.route.stops.size():
 		return false
 	game.next=int(data.next)
-	game.s=clampf(data.metres,12,game.route.stops[game.next].s+8)
-	game.toll.reset(game.route.west and (game.s>game.toll.LINE or data.get("paid",false)==true))
+	game.s=clampf(data.metres,12,game.route.length-8 if game.free_drive else game.route.stops[game.next].s+8)
+	game.toll.reset(game.free_drive or game.route.west and (game.s>game.toll.LINE or data.get("paid",false)==true))
 	game.roadside.cancel()
 	game.roadside.fuel=clampf(float(data.get("fuel",110)),0,180)
 	game.roadside.rested=clampi(int(data.get("rested",0)),0,127)
@@ -101,7 +105,7 @@ func save(game, reset := false) -> bool:
 	failed=true
 	var file:=FileAccess.open(temp,FileAccess.WRITE)
 	if not file: return false
-	var payload:=JSON.stringify({"city":"mirpur-v3","graphics":0 if game.protection else (1 if game.reduced else 2),"patrol":game.patrol.save(),"missions":game.missions.values,"journey":game.journey.save(),"id":next_id,"metres":0 if reset or game.complete else game.s,
+	var payload:=JSON.stringify({"alignment":game.route.city,"depot":game.route.depot,"lateral":game.x,"city":"mirpur-v3","graphics":0 if game.protection else (1 if game.reduced else 2),"patrol":game.patrol.save(),"missions":game.missions.values,"journey":game.journey.save(),"id":next_id,"metres":0 if reset or game.complete else game.s,
 		"active":not reset and not game.complete,"steer":game.controls.mode,"sensitivity":game.controls.sensitivity,
 		"fast":game.fast,"city_cab":game.camera.city_cab,"cockpit":game.camera.view==1,"weather":game.weather.mode,
 		"fuel":game.roadside.fuel,"rested":game.roadside.rested,"paid":game.toll.paid,"next":game.next,"fare":game.fare,"damage":game.damage,"served":game.served,

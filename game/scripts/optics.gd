@@ -105,7 +105,7 @@ func settings(g):
 		w.env.fog_density=[0.0019,0.0034,0.0079,0.0103,0.014][mode]
 	w.env.fog_sky_affect=0.29 if mode==4 else 0.09
 	w.env.fog_sun_scatter=0.12 if mode==1 else 0.018 if mode==4 else 0.055
-	w.env.ambient_light_energy=[0.45,0.46,0.38,0.41,0.43][mode]
+	w.env.ambient_light_energy=[0.59,0.58,0.46,0.54,0.56][mode]
 	w.sun.light_energy=[0.79,0.70,0.18,0.19,0.20][mode]
 	sky.set_shader_parameter("sun_dir",w.sun.global_basis.z.normalized())
 	sky.set_shader_parameter("top",Color(["23629c","495d7b","051622","081b27","788598"][mode]))

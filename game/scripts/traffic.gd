@@ -762,6 +762,7 @@ func pedestrians(boarding: float, dt := 0.0):
 		var start_block:=floori(player_s/40)
 		for block in range(start_block,start_block+3):
 			var shop:=block*40.0+12.0
+			if route.depot and shop<122: continue
 			if shop<player_s-8 or shop>route.length-10 or route.center(shop).y>0.2: continue
 			for j in 2:
 				if count>=9: break
@@ -793,6 +794,7 @@ func pedestrians(boarding: float, dt := 0.0):
 			var offset := (1.15 if route.open_center(pos) else 1.76)+0.26*j
 			if not route.west and side<0: offset=1.88+0.18*j
 			var lateral := -width-offset if side<0 else right+offset
+			if route.depot and pos<120 and side<0: continue
 			var beach := route.coast and pos>=383200
 			if beach and j==2: lateral=right+11.7
 			if route.west and (not beach or j!=2):

@@ -37,7 +37,7 @@ func build(route):
 	loaded=true
 
 func update_train(g,dt:float):
-	visible=not g.route.west and g.s<8830
+	visible=g.route.city=="dhaka" and not g.route.west and g.s<8830
 	if not visible: return
 	if not loaded: build(g.route)
 	if path.point_count<2:

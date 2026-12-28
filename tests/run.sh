@@ -88,3 +88,6 @@ grep -q 'MONSOON PASSED' "$log"
 timeout 60 godot --headless --script ../tests/radio.gd 2>&1 | tee "$log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 grep -q 'RADIO PASSED' "$log"
+timeout 150 godot --headless --script ../tests/network.gd 2>&1 | tee "$log"
+if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
+grep -q 'DRIVER NETWORK PASSED' "$log"

@@ -66,7 +66,11 @@ func near_plaza(s: float) -> int:
 		if s<=plazas[i]+90: return i
 	return -1
 
+var city:="dhaka"
+var depot:=false
+
 func bay_width(s: float) -> float:
+	if depot and s<114: return 9.6*(1-smoothstep(48,114,s))
 	var i := near_plaza(s)
 	return 0.0 if i<0 else 6.4*(1-smoothstep(32,84,absf(s-plazas[i])))
 
@@ -103,7 +107,9 @@ func inner(s: float) -> float:
 
 var step := 1.0
 
-func _init(intercity := false, southeast := false, returning := false):
+func _init(intercity := false, southeast := false, returning := false, area := "dhaka", yard := false):
+	city=area
+	depot=yard
 	inbound=intercity and returning
 	boards="coast" if southeast else "west"
 	coast=southeast
@@ -121,6 +127,7 @@ func _init(intercity := false, southeast := false, returning := false):
 		limits=raw.slice(part*4).to_float32_array()
 		length=(path.size()-1)*step
 		if inbound: reverse_service()
+		if depot: stops[0].s=maxf(180,stops[0].s)
 		bake_edges()
 		for i in ([1,3,4,6,7,8,9,11,12,13,15] if coast else [1,2,3,4,5,6,8,9,10,11,12]):
 			var at: float=stops[stops.size()-1-i if inbound else i].s+(-156 if inbound else 156)
@@ -136,7 +143,7 @@ func _init(intercity := false, southeast := false, returning := false):
 				chunks[key].append({"kind":"signal","s":at})
 		lines.load_data(self)
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/dhaka.geojson"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.geojson"%city))
 	assert(data != null, "Missing bundled GeoJSON")
 	var route = data.features[0]
 	var points: Array = route.geometry.coordinates
@@ -185,7 +192,7 @@ func _init(intercity := false, southeast := false, returning := false):
 	for i in range(path.size()-1,-1,-1):
 		elevation = maxf(path[i].y,elevation-0.06)
 		path[i].y = elevation
-	city_lines=JSON.parse_string(FileAccess.get_file_as_string("res://data/city-lines.json"))
+	city_lines={"roads":[]} if city!="dhaka" else JSON.parse_string(FileAccess.get_file_as_string("res://data/city-lines.json"))
 	var previous_bridge := -100.0
 	for i in range(1,data.features.size()):
 		var feature = data.features[i]

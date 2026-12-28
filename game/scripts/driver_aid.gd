@@ -42,7 +42,7 @@ func scan(g,dt: float,wet: bool,load_ratio: float):
 		curve_limit=sqrt((1.58 if wet else 2.12)*span/maxf(0.001,bend))
 	if curve_limit<22.22: constraint(curve_limit,"Bend",INF)
 	var stop: float=road.stops[g.next].s-g.s
-	if stop>=-11:
+	if not g.free_drive and stop>=-11:
 		constraint(sqrt(maxf(0,stop-0.75)*2*comfort/pace),"Bus stop",stop)
 	for car in g.traffic.active:
 		if car.dir<0 or car.s<=g.s or absf(car.x-g.x)>1.29+car.width*0.5+0.12: continue

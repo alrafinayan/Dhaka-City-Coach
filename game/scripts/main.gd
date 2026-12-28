@@ -75,7 +75,18 @@ var aid := preload("res://scripts/driver_aid.gd").new()
 var ride := preload("res://scripts/ride.gd").new()
 var hud_elapsed := 0.0
 
+const Network=preload("res://scripts/network.gd")
+var free_drive:=false
+var driver_selected:=false
+
 func _ready():
+	driver_selected=Engine.has_meta("driver_slot")
+	free_drive=Engine.get_meta("free_drive",false)
+	var departure:int=Engine.get_meta("departure",-1)
+	if driver_selected:
+		checkpoint.enabled=true
+		checkpoint.prefix=Network.prefix(Engine.get_meta("driver_slot"),free_drive)
+		Engine.set_meta("departure",-1)
 	session.begin()
 	if session.enabled:
 		compact_gpu=session.conservative(OS.get_model_name(),OS.get_memory_info().get("physical",0))
@@ -91,7 +102,7 @@ func _ready():
 	stream.route=route
 	add_child(stream)
 	add_child(bus)
-	if session.last!="boot": load_skin("user://coach.png",true)
+	if session.last!="boot": load_skin(skin_file(),true)
 	# A startup failure must not force an endless loop loading the same location.
 	var restored := session.last!="boot" and checkpoint.restore(self)
 	if checkpoint.enabled and not restored:
@@ -100,6 +111,11 @@ func _ready():
 		if session.last=="boot":
 			for slot in 2:
 				checkpoint.serial=maxi(checkpoint.serial,int(checkpoint.read_slot(slot).get("id",0)))
+	if driver_selected and (departure>=0 or not restored):
+		var choice:Array=Network.ROADS[maxi(0,departure)]
+		switch_map(choice[2],choice[3],choice[4],choice[1],true)
+		s=20
+		restored=false
 	stream.update_window(s)
 	traffic.route=route
 	traffic.stream=stream
@@ -114,7 +130,12 @@ func _ready():
 	add_child(railway)
 	add_child(metro)
 	metro.hide()
-	x=route.lane(s,0)
+	if driver_selected and not restored:
+		depart(route.west,20,route.coast,route.inbound,route.city)
+	else:
+		x=route.lane(s,0)
+		if route.depot and s<114:
+			x=clampf(checkpoint.saved_x,-route.half(s)+1.36-route.bay_width(s),route.half(s)-1.36)
 	place()
 	camera.tick(0,bus,controls,0)
 	traffic.tick(0,0,s,x,0,0)
@@ -129,7 +150,7 @@ func _ready():
 		session.mark("safe" if protection else "driving")
 		if session.last=="boot": notify_driver("Recovery   /   Choose a route to start again",6)
 		elif protection and restored: notify_driver("Trip restored   /   Low graphics",5)
-	if OS.has_feature("android") and not restored:
+	if OS.has_feature("android") and not restored and not driver_selected:
 		action("Pause")
 		select_route=true
 
@@ -205,6 +226,10 @@ func set_weather(idx: int):
 	bus.wiping=idx==3
 	bus.lamps=1 if idx!=0 else 0
 
+func skin_file()->String:
+	var slot:int=Engine.get_meta("driver_slot",0)
+	return "user://coach.png" if slot==0 else "user://coach_%d.png"%slot
+
 func load_skin(path: String, auto := false):
 	if not FileAccess.file_exists(path):
 		if not auto:
@@ -232,7 +257,7 @@ func load_skin(path: String, auto := false):
 	image.generate_mipmaps()
 	custom=ImageTexture.create_from_image(image)
 	if not auto:
-		image.save_png("user://coach.png")
+		image.save_png(skin_file())
 	bus.livery(3,custom)
 	notify_driver("Custom skin loaded")
 
@@ -247,9 +272,9 @@ func pick_skin():
 		add_child(picker)
 	picker.popup_centered_ratio(0.82)
 
-func switch_map(west: bool, coast := false, inbound := false):
-	if inbound==route.inbound and west==route.west and coast==route.coast: return
-	route=Route.new(west,coast,inbound)
+func switch_map(west: bool, coast := false, inbound := false, city := "dhaka", depot := false):
+	if city==route.city and depot==route.depot and inbound==route.inbound and west==route.west and coast==route.coast: return
+	route=Route.new(west,coast,inbound,city,depot)
 	toll.PLAZA=route.toll_at
 	toll.LINE=toll.PLAZA-13
 	bus.inbound=inbound
@@ -262,12 +287,12 @@ func switch_map(west: bool, coast := false, inbound := false):
 	bus.west=west
 	bus.livery(bus.skin,custom if bus.skin==3 else null)
 
-func depart(west: bool, start: float, coast := false, inbound := false):
+func depart(west: bool, start: float, coast := false, inbound := false, city := "dhaka"):
 	select_route=false
-	switch_map(west,coast,inbound)
+	switch_map(west,coast,inbound,city,driver_selected and start<=20)
 	roadside=preload("res://scripts/roadside.gd").new()
 	s=start
-	toll.reset(west and start>toll.LINE)
+	toll.reset(free_drive or west and start>toll.LINE)
 	tickets=preload("res://scripts/tickets.gd").new()
 	patrol=preload("res://scripts/patrol.gd").new()
 	bus.signal_mode=0
@@ -286,6 +311,12 @@ func depart(west: bool, start: float, coast := false, inbound := false):
 	complete=false
 	reset_bus()
 	checkpoint.hold=false
+	if route.depot:
+		x=-route.half(s)-5.5
+		place()
+		checkpoint.save(self)
+		notify_driver("Terminal   /   Signal right and merge when clear",7)
+		return
 	checkpoint.save(self,start<=18)
 	notify_driver(("Dhaka   /   Jatrabari" if coast else "Dhaka   /   Gabtoli") if inbound else "Cox’s Bazar   /   Marine Drive" if coast else "Chapai Nawabganj   /   "+bus.EXPRESS[bus.skin] if west and bus.skin<3 else "Ready to drive")
 
@@ -313,7 +344,16 @@ func action(key: String):
 		if key in ["Missions","Pause"]: missions.toggle(self)
 		return
 	match key:
-		"Missions": missions.toggle(self)
+		"Drivers","DriversFree":
+			if not paused: action("Pause")
+			if checkpoint.enabled and not checkpoint.hold and not checkpoint.save(self):
+				notify_driver("Save failed")
+				return
+			session.mark("closed")
+			Engine.set_meta("show_departures",key=="DriversFree")
+			get_tree().change_scene_to_file.call_deferred("res://scenes/drivers.tscn")
+		"Missions":
+			if not free_drive: missions.toggle(self)
 		"Nose": nose_view.toggle()
 		"Tickets": tickets.begin(self)
 		"Map":
@@ -402,7 +442,7 @@ func action(key: String):
 		"Agargaon","Shahbagh","Sayedabad":
 			depart(false,{"Agargaon":3500,"Shahbagh":8240,"Sayedabad":13950}[key])
 		"Restart":
-			depart(route.west,18,route.coast,route.inbound)
+			depart(route.west,18,route.coast,route.inbound,route.city)
 		"Recover":
 			s=maxf(12,minf(s,route.stops[next].s-18))
 			reset_bus()
@@ -540,6 +580,18 @@ func crash(strength: float,side := 0.0,along := 5.2,divider := false):
 	weather.sparks.direction=frame.basis*Vector3(-side,0.85,signf(speed)).normalized()
 	weather.sparks.initial_velocity_max=4+5*force
 	weather.sparks.restart()
+	if strength>=4:
+		weather.debris.position=weather.sparks.position
+		weather.debris.direction=weather.sparks.direction
+		weather.debris.initial_velocity_max=2.8+force*3.4
+		weather.debris.restart()
+	if strength>=patrol.HEAVY_IMPACT:
+		ride.vertical_rate+=force*0.83
+		# A nearby following driver brakes after seeing the crash.
+		for car in traffic.active:
+			if car.dir==1 and car.s<s and s-car.s<46 and absf(car.x-x)<3.3:
+				car.brake_time=maxf(car.brake_time,1.8)
+				car.reaction=maxf(car.reaction,1.6)
 	sound.voices.Thud.play()
 	var reason := "Divider" if divider else "Impact"
 	notify_driver("%s  /  Damage %d%%"%[reason,damage]+("  /  −%d Tk"%cost if cost else ""))
@@ -581,7 +633,7 @@ func drive(dt: float):
 			if reverse_delay>0.82: speed=move_toward(speed,-4.8,dt*1.75)
 	elif cruise:
 		speed=aid.control(self,dt,thrust-resistance,wet,load_ratio)
-		if absf(route.stops[next].s-s)<2 and speed<0.1: cruise=false
+		if not free_drive and absf(route.stops[next].s-s)<2 and speed<0.1: cruise=false
 	elif controls.accel:
 		reverse_delay=0
 		speed=move_toward(speed,200.0/3.6-damage*0.084,dt*(3.6 if speed<0 else maxf(0.13,thrust-resistance)))
@@ -650,7 +702,7 @@ func drive(dt: float):
 	if x<left or x>right-1.36:
 		x=clampf(x,left,right-1.36)
 		yaw=0
-	if not contact and penalty_delay<=0 and not complete:
+	if not free_drive and not contact and penalty_delay<=0 and not complete:
 		clean_metres+=maxf(0,s-old)
 		if clean_metres>=1000:
 			clean_metres-=1000
@@ -669,7 +721,7 @@ func drive(dt: float):
 		speed*=0.984
 	for key in stream.signals:
 		for sig in stream.signals[key]:
-			if old<sig[0] and s>=sig[0] and route.red(sig[0],clock) and absf(sig[0]-last_signal)>20:
+			if not free_drive and old<sig[0] and s>=sig[0] and route.red(sig[0],clock) and absf(sig[0]-last_signal)>20:
 				missions.fault()
 				journey.fines+=mini(fare,30)
 				fare=maxi(0,fare-30)
@@ -780,9 +832,18 @@ func _physics_process(dt):
 	if traffic.hit>0:
 		crash(traffic.hit,traffic.hit_side,traffic.hit_along)
 	patrol.tick(self,dt)
-	if penalty_delay<=0 and last_signal==prior_signal and not patrol.active(): missions.add(self,3,s-previous)
-	service(dt)
-	sound.cabin(route.stops.size()-1-next if route.inbound else next,route.stops[next].s-s,progress,next==route.stops.size()-1,tickets.pending,passengers)
+	if not free_drive and penalty_delay<=0 and last_signal==prior_signal and not patrol.active(): missions.add(self,3,s-previous)
+	if free_drive:
+		while next<route.stops.size()-1 and s>route.stops[next].s: next+=1
+		while next>0 and s<route.stops[next-1].s: next-=1
+		if s>=route.length-10 and speed>0:
+			speed=0
+			cruise=false
+			action("Pause")
+			return
+	else:
+		service(dt)
+	if not free_drive and route.city=="dhaka": sound.cabin(route.stops.size()-1-next if route.inbound else next,route.stops[next].s-s,progress,next==route.stops.size()-1,tickets.pending,passengers)
 	checkpoint.tick(self,dt)
 	bus.distance_scale=travel_scale
 	bus.tick(dt,speed,controls.turn,controls.brake or progress>0 or ride.acceleration< -1)

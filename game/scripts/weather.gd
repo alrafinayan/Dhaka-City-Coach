@@ -8,6 +8,7 @@ var sky_mat := ProceduralSkyMaterial.new()
 var morning := PanoramaSkyMaterial.new()
 var sun := DirectionalLight3D.new()
 var rain := CPUParticles3D.new()
+var debris:=CPUParticles3D.new()
 var sparks := CPUParticles3D.new()
 var spray:=MultiMeshInstance3D.new()
 var water:=ShaderMaterial.new()
@@ -102,6 +103,24 @@ func _ready():
 	sparks.spread=79
 	sparks.emitting=false
 	add_child(sparks)
+	var chip:=BoxMesh.new()
+	chip.size=Vector3(0.13,0.046,0.085)
+	var finish:=StandardMaterial3D.new()
+	finish.albedo_color=Color("484e52")
+	finish.metallic=0.55
+	chip.material=finish
+	debris.mesh=chip
+	debris.emitting=false
+	debris.one_shot=true
+	debris.explosiveness=0.96
+	debris.amount=18
+	debris.lifetime=0.92
+	debris.gravity=Vector3.DOWN*11
+	debris.spread=68
+	debris.angular_velocity_min=-600
+	debris.angular_velocity_max=600
+	debris.initial_velocity_min=1.6
+	add_child(debris)
 	set_mode(0)
 
 func set_mode(id: int):
@@ -116,7 +135,7 @@ func set_mode(id: int):
 	env.fog_light_color=tint
 	env.fog_density=[0.0033,0.0048,0.009,0.011,0.012][id]
 	env.ambient_light_color=Color(["d0e0ef","dbd8e3","8fb9d4","9dcbd8","c7d3e5"][id])
-	env.ambient_light_energy=[0.59,0.61,0.42,0.61,0.54][id]
+	env.ambient_light_energy=[0.69,0.69,0.49,0.7,0.64][id]
 	sun.rotation_degrees=Vector3([-37,-12,-24,-49,-9][id],[135,102,194,148,114][id],0)
 	sky_mat.sun_angle_max=7.0 if id==1 else 3.0
 	sky_mat.sun_curve=0.12

@@ -91,7 +91,7 @@ static func build(c,s: float):
 
 # One atlas for both travel directions. Columns have four-pixel bleed margins.
 static func sign_face(m,p:Vector3,width:float,id:int,angle:=0.0):
-	var uv:=Rect2((id%4)*0.25+0.002,floorf(id/4.0)/14+0.002,0.246,1.0/14-0.004)
+	var uv:=Rect2((id%4)*0.25+0.002,floorf(id/4.0)/19+0.002,0.246,1.0/19-0.004)
 	m.trim(p,width,width*0.25,uv,angle)
 
 static func advance_sign(c,s:float,id:int):
@@ -111,7 +111,9 @@ static func wayfind(c,s:float):
 	var id:=31 if r.coast else (17 if r.west else 0)
 	for i in r.stops.size():
 		if absf(r.stops[i].s-s)<0.1:
-			id+=r.stops.size()-1-i if r.inbound else i
+			if r.city!="dhaka":
+				id={"north":56,"airport":62,"savar":69}[r.city.trim_suffix("-back")]
+			id+=r.stops.size()-1-i if r.inbound or r.city.ends_with("-back") else i
 			break
 	var b=c.blocks
 	for z in [-1.1,3.91]:
@@ -179,3 +181,23 @@ static func depot(c,t: Transform3D):
 	for side in [-1,1]:
 		b.box(Vector3(7.12*side,5.49,-1.2),Vector3(0.27,0.26,3.64),TEAL)
 		a.board(Vector3(7.31*side,5.51,-1.22),4.8,1.22,11,side*PI/2)
+
+static func departure(c):
+	var r=c.route
+	var frame:Transform3D=r.pose(34,-r.half(34)-12)
+	var t:=frame*Transform3D(Basis(Vector3.UP,PI/2),Vector3.ZERO)
+	for b in [c.blocks,c.station,c.fixtures]: b.frame=t
+	depot(c,t)
+	for b in [c.blocks,c.station,c.fixtures,c.wayfinding,c.bulbs]: b.frame=frame
+	for side in [-1]:
+		c.blocks.box(Vector3(6+side*4,2.6,-13),Vector3(0.28,5.2,0.28),TEAL)
+		for k in 4:
+			c.fixtures.box(Vector3(6+side*4,0.33+k*0.59,-13),Vector3(0.31,0.23,0.31),GOLD)
+	c.blocks.box(Vector3(6,5.62,-13),Vector3(8.5,1.95,0.3),STEEL)
+	sign_face(c.wayfinding,Vector3(6,5.62,-12.83),7.94,74)
+	c.bulbs.box(Vector3(6,4.6,-13),Vector3(6.8,0.075,0.12),CREAM)
+	for i in 5:
+		c.fixtures.box(Vector3(6,0.053,6-3*i),Vector3(0.13,0.024,2),CREAM)
+	for k in [-1,1]:
+		c.fixtures.beam(Vector3(6,0.054,-8),Vector3(6+k,0.054,-6),0.17,CREAM,0.03)
+	for b in [c.blocks,c.station,c.fixtures,c.wayfinding,c.bulbs]: b.frame=Transform3D.IDENTITY

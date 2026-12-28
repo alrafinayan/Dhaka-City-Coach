@@ -8,6 +8,14 @@ Drive from Mirpur 10 to Jatrabari or run an intercity service between Dhaka and 
 
 **আগের সংস্করণ থেকে আপডেট** — v1.38.0-তে **Pause → Updates** খুলে `alrafinayan/Dhaka-City-Coach` লিখুন। **Save and check → Download → Install** চাপুন। v1.39.0 থেকে ঠিকানা দেওয়া আছে।
 
+## Version 1.40.0
+
+Choose a local driver, then **Choose a drive**. Player 01 retains the original save. Each of six drivers has a passenger trip and an independent Free Drive checkpoint. Names identify slots on the phone. They do not protect access or sync online. Use **Continue** to resume, or tap a route to replace that mode’s trip. **Pause → Drivers / Free Drive** switches profile or mode.
+
+New bidirectional corridors cover Uttara–Abdullahpur–Tongi–Gazipur, Uttara–Airport–Mohakhali–Farmgate and Gabtoli–Savar–Nabinagar. Terminal starts include parked buses and a signed exit. Free Drive skips boarding, toll payments and fuel depletion. Tap **Terminals** to change corridors. The roads load individually. The game does not model every Dhaka street or terminal.
+
+The new alignments derive from © OpenStreetMap contributors under [ODbL](https://www.openstreetmap.org/copyright). Run `python3 tools/north.py bangladesh.osm.pbf /tmp/coach-ways.json` with a fresh cache to rebuild the six GeoJSON files. Both directions use a smoothed road axis. Platform positions, approach geometry, lane widths, footbridges and signals are approximate.
+
 ## Version 1.39.0
 
 Signed local builds default to `alrafinayan/Dhaka-City-Coach`. Actions uses the repository that runs the workflow. Set `COACH_UPDATE_REPO` to override it. The game checks for a signed release shortly after startup once per day when enabled. A missing feed shows **Waiting for a release**. Use **Pause → Updates → Check now** to retry at any time. Only the small descriptor is fetched automatically. The player starts the APK download and confirms installation in Android.
