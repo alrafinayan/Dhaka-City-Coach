@@ -1,0 +1,14 @@
+/game/.godot/
+/game/.android/
+/game/android/
+/build/
+*.keystore
+*.jks
+*.p12
+*.apk
+*.aab
+*.pyc
+__pycache__/
+*.local
+
+/game/update-build.json

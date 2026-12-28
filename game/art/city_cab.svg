@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="pad" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#16181b"/><stop offset=".35" stop-color="#292b2f"/><stop offset="1" stop-color="#424347"/></linearGradient>
+<linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff38a"/><stop offset=".12" stop-color="#ffcc0d"/><stop offset=".67" stop-color="#eca50a"/><stop offset="1" stop-color="#ce7d00"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#383b3d"/><stop offset=".4" stop-color="#72757a"/><stop offset="1" stop-color="#494a4f"/></linearGradient>
+</defs>
+<!-- Roof, windscreen seals and opening side light -->
+<path fill="#242527" d="M34 0H1280V81L281 83Q256 84 248 135L203 88Z"/>
+<path fill="#545559" d="M98 0H1280V66L1236 76H292Q265 75 246 65Z"/>
+<path fill="#3e4042" d="M174 0H835L817 46Q813 60 785 60H272ZM892 0H1280V61H942Q922 61 914 51Z"/>
+<path fill="#242527" d="M165 0H1280V19Q1034 2 883 4Q467 2 244 48Z"/>
+<path fill="#101317" d="M22 0H70L232 69L280 78L293 501L207 597L0 619V575L188 499Q218 491 211 437L196 126Q194 99 168 85Z"/>
+<path fill="#57595c" d="M50 0H91L237 63Q257 74 288 74L1253 72L1255 79L294 81Q271 82 276 118L290 486L246 526L229 117Q229 80 203 72Z"/>
+<path fill="#393b40" d="M66 0H115L247 62Q269 74 295 74L278 82Q264 86 268 122L284 482L249 505L233 111Q233 80 206 68Z"/>
+<path fill="#66686b" d="M99 34L116 42L123 531L104 539Z"/>
+<path fill="#191a1e" d="M101 35L107 37L113 538L106 542ZM113 42L119 46L125 532L119 535Z"/>
+<path fill="#17191c" d="M1250 79L1280 61V567L1253 485ZM851 79H877L869 491H838Z"/>
+<path fill="url(#metal)" d="M854 81H874L865 491H841Z"/>
+<path fill="#303134" d="M1255 79L1280 68V514L1260 493Z"/>
+<path fill="#414246" d="M1280 513V720H0V593L204 508Q230 499 244 484L466 458L875 480L1252 484Z"/>
+<path fill="#16181b" d="M0 609L208 515Q244 503 250 484L469 457L607 465L871 482L1250 488L1280 520V535L924 521L207 582L0 678Z"/>
+<path fill="#545558" d="M630 475L1253 497L1280 528V548L912 512Z"/>
+<!-- Door pocket and cup recess -->
+<path fill="#131519" d="M0 590L184 523Q221 517 222 540L218 720H0Z"/>
+<path fill="#45464a" d="M0 598L180 533Q212 526 218 544L217 720H202L201 604Q201 594 191 607L108 720H0Z"/>
+<path fill="#27282b" d="M0 607L164 548L200 552L110 619L0 689Z"/>
+<path fill="#0b0c0e" stroke="#848486" stroke-width="3" d="M42 617L100 580Q107 576 137 585L79 633Z"/>
+<ellipse cx="171" cy="557" rx="22" ry="11" fill="#0c0e12" stroke="#808084" stroke-width="3"/>
+<path d="M152 560Q170 551 190 559" fill="none" stroke="#55565a" stroke-width="3"/>
+<path fill="#17181b" d="M220 720V562Q222 475 303 474Q562 452 850 484Q934 490 938 550L963 720Z"/>
+<!-- Wraparound instrument panel -->
+<path fill="#343538" d="M227 720L228 590L919 601L951 720Z"/>
+<path fill="url(#pad)" stroke="#696a6e" stroke-width="7" d="M230 604Q232 490 291 483Q569 461 855 490Q915 495 919 559L932 689Q933 719 907 704Q636 590 264 629Q223 636 230 604Z"/>
+<path fill="#111214" stroke="#08090b" stroke-width="5" d="M358 573L383 503Q387 489 406 488L603 489Q617 489 619 506L627 582Z"/>
+<path fill="#383a3d" d="M367 569L390 503Q392 494 408 493H603Q612 493 613 506L620 576Z"/>
+<path fill="#141618" d="M480 498H530V568H480Z"/>
+<path fill="#309eb4" d="M488 501H523V507H488Z"/>
+<path fill="#18191c" stroke="#4d4f52" stroke-width="3" d="M691 487L818 495L808 568L681 553Z"/>
+<path fill="#b2c0a9" d="M701 494L793 500L784 558L692 547Z"/>
+<path fill="#222428" stroke="#343539" stroke-width="3" d="M681 555L812 572L802 638L667 610Z"/>
+<path fill="#0b0c0d" d="M841 563L891 577Q898 578 899 589L903 668L824 646L832 573Q833 562 841 563Z"/>
+<path fill="#26272a" d="M935 537L1280 547V720H954Z"/>
+<path fill="#161819" d="M950 586L1266 584V720H950Z"/>
+<path fill="#505155" d="M972 602H1228V720H972Z"/>
+<path fill="#636469" d="M1005 720L1162 602H1190L1034 720ZM1169 720L1228 675V720Z"/>
+<path stroke="#a6a6a9" stroke-width="2" d="M984 673L1083 602"/>
+<!-- Powder coated safety rail -->
+<path fill="none" stroke="#a96c05" stroke-width="17" d="M984 588V493Q984 473 1002 473H1195Q1215 473 1215 493V588M984 533H1215"/>
+<path fill="none" stroke="url(#rail)" stroke-width="14" d="M984 586V492Q984 473 1003 473H1195Q1215 473 1215 493V586M984 531H1215"/>
+<path fill="none" stroke="#ffe348" stroke-width="3" d="M980 580V493Q980 469 1002 469H1193M989 527H1208"/>
+<path fill="#111214" d="M965 583H1237V595H965Z"/>
+</svg>

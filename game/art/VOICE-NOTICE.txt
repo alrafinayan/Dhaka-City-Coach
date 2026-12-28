@@ -1,0 +1,8 @@
+Dhaka City Coach • Bengali voice pack • personal, noncommercial use
+Generated with Meta AI's Massively Multilingual Speech Bengali VITS model.
+https://huggingface.co/facebook/mms-tts-ben
+Creative Commons Attribution-NonCommercial 4.0 International
+https://creativecommons.org/licenses/by-nc/4.0/
+Original dialogue rendered with variations in speech rate and pitch, normalized and
+compressed for game playback. No model weights or inference software are bundled.
+Replace this voice pack or obtain appropriate rights before commercial use.

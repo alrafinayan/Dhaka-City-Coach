@@ -1,0 +1,15 @@
+These CC0 field recordings were edited, faded, normalized and converted to mono.
+Originals on Freesound, CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+kyles — school bus truck int horn honk.flac (horn and release)
+https://freesound.org/people/kyles/sounds/451697/
+kyles — bus coach ext pull up brake air release idle.wav (braking)
+https://freesound.org/people/kyles/sounds/454420/
+lauramellis — Bus Pop (pneumatic exhaust)
+https://freesound.org/people/lauramellis/sounds/263116/
+kyles — truck throaty real horn honks annoyed angry echo Gaza 2016.wav (traffic)
+https://freesound.org/people/kyles/sounds/406888/
+Inputs for tools/air.py, named by numerical sound ID with .mp3 extension
+https://cdn.freesound.org/previews/451/451697_612689-hq.mp3
+https://cdn.freesound.org/previews/454/454420_612689-hq.mp3
+https://cdn.freesound.org/previews/263/263116_672090-hq.mp3
+https://cdn.freesound.org/previews/406/406888_612689-hq.mp3

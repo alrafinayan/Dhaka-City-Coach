@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+<defs>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#767779"/><stop offset=".23" stop-color="#48494b"/><stop offset=".55" stop-color="#333436"/><stop offset="1" stop-color="#1b1d20"/></linearGradient>
+</defs>
+<path fill="#343538" stroke="#161719" stroke-width="6" d="M22 136Q157 107 298 142V183Q218 183 207 213L207 283H117L110 211Q104 184 20 181Z"/>
+<path fill="#46474a" stroke="#191a1d" stroke-width="3" d="M56 151L98 142L102 182L57 171ZM220 143L263 150L265 171L219 184Z"/>
+<path stroke="#292a2c" fill="none" stroke-width="2" d="M75 148V174M58 162L98 165M243 148V175M222 165L264 161"/>
+<path fill="#292a2c" stroke="#1c1d1e" stroke-width="4" d="M106 132Q108 116 127 116L199 118Q222 120 219 139L207 213Q202 227 186 229H136Q116 228 114 209Z"/>
+<path fill="#434446" stroke="#5f6063" stroke-width="4" d="M114 132Q115 121 129 121H197Q211 124 211 137L204 195Q201 204 191 204H134Q122 203 121 191Z"/>
+<path d="M121 143Q118 125 134 125H191" fill="none" stroke="#85868a" stroke-width="3"/>
+<circle cx="160" cy="160" r="138" stroke="#151618" stroke-width="28" fill="none"/>
+<circle cx="160" cy="160" r="139" stroke="url(#rim)" stroke-width="18" fill="none"/>
+<path fill="none" stroke="#999a9c" stroke-width="2" d="M18 126A146 146 0 0 1 286 84"/>
+</svg>

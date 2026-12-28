@@ -1,0 +1,133 @@
+name: Build Dhaka City Coach APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      signed: ${{ steps.release.outputs.signed }}
+    env:
+      GODOT_VERSION: 4.7.2
+      EDITOR_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+      TEMPLATES_SHA512: ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install SDK tools and official Godot binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.0.0" "platforms;android-36"
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable"
+          cd "$RUNNER_TEMP"
+          curl -fL --retry 4 -o editor.zip "${base}_linux.x86_64.zip"
+          curl -fL --retry 4 -o templates.tpz "${base}_export_templates.tpz"
+          printf '%s  %s\n' "$EDITOR_SHA512" editor.zip "$TEMPLATES_SHA512" templates.tpz | sha512sum --check -
+          unzip -q editor.zip
+          install -m755 "Godot_v$GODOT_VERSION-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          destination="$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+          mkdir -p "$destination"
+          unzip -qj templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' -d "$destination"
+
+      - name: Import and exercise the route, vehicles and controls
+        run: |
+          set -euo pipefail
+          godot --headless --path game --import
+          bash tests/run.sh
+
+      - name: Verify the three live mirrors on software OpenGL
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd game
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 180 xvfb-run -a godot --resolution 960x540 --audio-driver Dummy --script ../tests/mirrors.gd 2>&1 | tee "$RUNNER_TEMP/mirrors.log"
+          grep -Fq 'LIVE MIRRORS PASSED' "$RUNNER_TEMP/mirrors.log"
+          ! grep -Eq 'SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/mirrors.log"
+
+      - name: Build and verify debug APK
+        run: bash tools/build.sh debug
+
+      - name: Upload installable debug build
+        uses: actions/upload-artifact@v4
+        with:
+          name: dhaka-android-arm64-debug
+          path: |
+            build/dhaka-debug.apk
+            build/dhaka-debug.apk.sha256
+          if-no-files-found: error
+
+      - name: Sign and verify release on the default branch or a version tag
+        id: release
+        if: github.event_name != 'pull_request' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/v'))
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64$GODOT_ANDROID_KEYSTORE_RELEASE_USER$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" ]]; then
+            echo "::notice::No release signing secrets configured. Debug artifact is available."
+            exit 0
+          fi
+          : "${KEYSTORE_B64:?Missing ANDROID_KEYSTORE_BASE64}"
+          umask 077
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          unset KEYSTORE_B64
+          python3 -c 'import cryptography' || python3 -m pip install cryptography
+          bash tools/build.sh release
+          python3 tests/feed_roundtrip.py
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed release
+        if: steps.release.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dhaka-android-arm64-release
+          path: |
+            build/dhaka-release.apk
+            build/dhaka-release.apk.sha256
+            build/coach-update.json
+          if-no-files-found: error
+
+  publish:
+    needs: android
+    if: needs.android.outputs.signed == 'true' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dhaka-android-arm64-release
+          path: release
+      - name: Publish both signed assets as one GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: release
+        run: |
+          set -euo pipefail
+          sha256sum --check dhaka-release.apk.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Dhaka City Coach $GITHUB_REF_NAME" --generate-notes \
+            dhaka-release.apk coach-update.json dhaka-release.apk.sha256
