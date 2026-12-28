@@ -2,11 +2,17 @@
 
 An offline Godot 4.7.2 bus game for Android ARM64. [বাংলা নির্দেশিকা ও আপডেট প্রকাশের নিয়ম](UPDATES-BN.md)
 
+**[Download the latest APK](https://github.com/alrafinayan/Dhaka-City-Coach/releases/latest/download/dhaka-release.apk)** · [Release notes and checksums](https://github.com/alrafinayan/Dhaka-City-Coach/releases/latest) · [Android builds](https://github.com/alrafinayan/Dhaka-City-Coach/actions)
+
+Drive from Mirpur 10 to Jatrabari or run an intercity service between Dhaka and Chapainawabganj or Cox’s Bazar. Choose **Pause → Routes** to start a new trip. Gameplay works offline.
+
+**আগের সংস্করণ থেকে আপডেট** — v1.38.0-তে **Pause → Updates** খুলে `alrafinayan/Dhaka-City-Coach` লিখুন। **Save and check → Download → Install** চাপুন। v1.39.0 থেকে ঠিকানা দেওয়া আছে।
+
 ## Version 1.39.0
 
 Signed local builds default to `alrafinayan/Dhaka-City-Coach`. Actions uses the repository that runs the workflow. Set `COACH_UPDATE_REPO` to override it. The game checks for a signed release shortly after startup once per day when enabled. A missing feed shows **Waiting for a release**. Use **Pause → Updates → Check now** to retry at any time. Only the small descriptor is fetched automatically. The player starts the APK download and confirms installation in Android.
 
-The channel requires a public, stable GitHub Release. The repository name alone does not publish files. If you are running the previous 1.38.0 test APK, enter the repository once under Updates after publication. A clean 1.39.0 install needs no typing.
+The channel requires a public, stable GitHub Release. The repository name alone does not publish files. If you are running the previous 1.38.0 test APK, enter the repository once under **Pause → Updates**. A clean 1.39.0 install needs no typing.
 
 ## Version 1.38.0
 
@@ -59,7 +65,7 @@ The V3 conversion includes 41 models. The game uses a selection of those meshes 
 
 ### Direct APK updates
 
-Install this version once with Android. For builds without an embedded repository, go to **Pause → Updates**, enter a trusted public GitHub repository as `owner/repo` and press **Save and check**. No repository has been published as part of this delivery. Signed Actions builds embed the repository automatically. The optional automatic check runs after startup at most once per day. Use **Update ready → Download → Install** and confirm in Android. A verified download survives restart. The panel supports cancellation and deletion. Android may ask for permission to install apps from this source. Keep Play Protect enabled.
+Install this version once with Android. For builds without an embedded repository, go to **Pause → Updates**, enter a trusted public GitHub repository as `owner/repo` and press **Save and check**. Signed Actions builds embed the repository automatically. The optional automatic check runs after startup at most once per day. Use **Update ready → Download → Install** and confirm in Android. A verified download survives restart. The panel supports cancellation and deletion. Android may ask for permission to install apps from this source. Keep Play Protect enabled.
 
 Only the updater needs connectivity. The direct APK requests INTERNET and REQUEST_INSTALL_PACKAGES. The game verifies an RSA-signed release descriptor, package, ABI, increasing version code, size and SHA-256 digest. The APK is verified again before handing it to the system installer. Android checks signing continuity. There is no unattended installation. The local test key is private and excluded. Future updates require that exact signing key. Use your own backed-up production key from the first public build onward.
 
