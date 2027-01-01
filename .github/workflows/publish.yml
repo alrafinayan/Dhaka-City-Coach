@@ -1,0 +1,23 @@
+name: Publish signed Dhaka City Coach 1.45.0
+on:
+  push:
+    branches: [stage-android-1450]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signed assets and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo '199f53b444e4b6ce0302fb7d59e9b019f1cf7612b11302744f02bdb190837f3a  dhaka-release.apk' | sha256sum --check -
+          sha256sum --check dhaka-release.apk.sha256
+          echo '80d6a0589bde8d96fc192c40e6fb21d1b0e67e5e3ac012526dc17793a4a0e36c  coach-update.json' | sha256sum --check -
+          gh release create v1.45.0 --repo "$GITHUB_REPOSITORY" --target 2b095c3e1d7c0fb6781a3569b967ac4a5173dab8 --latest --title 'Dhaka City Coach v1.45.0 • Android ARM64' --notes-file notes.md dhaka-release.apk coach-update.json dhaka-release.apk.sha256
