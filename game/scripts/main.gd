@@ -65,6 +65,24 @@ var toll := preload("res://scripts/toll.gd").new()
 var checkpoint := preload("res://scripts/trip_store.gd").new()
 var slow_time := 0.0
 var protection := false
+var graphics_locked:=false
+var display_path:="user://coach-display.cfg"
+
+func graphics_preferences(save:bool):
+	if not driver_selected: return
+	var cfg:=ConfigFile.new()
+	if save:
+		cfg.set_value("display","locked",graphics_locked)
+		cfg.set_value("display","preset",0 if protection else 1 if reduced else 2)
+		if cfg.save(display_path)!=OK: notify_driver("Could not save graphics settings")
+	elif cfg.load(display_path)==OK and cfg.get_value("display","locked",false)==true:
+		graphics_locked=true
+		var preset:=clampi(int(cfg.get_value("display","preset",1)),0,2)
+		protection=preset==0
+		reduced=preset<2
+		scale_view()
+		apply_frame_limit()
+
 var low_memory := false
 var compact_gpu:=false
 var session := preload("res://scripts/session_guard.gd").new()
@@ -120,6 +138,7 @@ func _ready():
 	if session.last!="boot": load_skin(skin_file(),true)
 	# A startup failure must not force an endless loop loading the same location.
 	var restored:bool = (session.last!="boot" or account.signed_in()) and checkpoint.restore(self)
+	graphics_preferences(false)
 	if checkpoint.enabled and not restored:
 		checkpoint.hold=true
 		# Recovery bypasses deserialisation but must still supersede older slots.
@@ -161,6 +180,7 @@ func _ready():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(updates)
 	updates.setup(hud)
+	updates.startup_check()
 	if session.enabled:
 		session.mark("safe" if protection else "driving")
 		if session.last=="boot": notify_driver("Recovery   /   Choose a route to start again",6)
@@ -195,6 +215,7 @@ func scale_view():
 	elif weather.is_node_ready(): weather.budget(reduced)
 
 func protect():
+	if graphics_locked and not low_memory: return
 	if protection:
 		scale_view()
 		checkpoint.save(self)
@@ -333,10 +354,11 @@ func depart(west: bool, start: float, coast := false, inbound := false, city := 
 	reset_bus()
 	checkpoint.hold=false
 	if route.depot:
-		x=-route.half(s)-5.5
+		camera.change(0)
+		x=-route.half(s)-13
 		place()
 		checkpoint.save(self)
-		notify_driver("Terminal   /   Signal right and merge when clear",7)
+		notify_driver("Terminal   /   Hold GAS to leave your bay",7)
 		return
 	checkpoint.save(self,start<=18)
 	notify_driver(("Dhaka   /   Jatrabari" if coast else "Dhaka   /   Gabtoli") if inbound else "Cox’s Bazar   /   Marine Drive" if coast else "Chapai Nawabganj   /   "+bus.EXPRESS[bus.skin] if west and bus.skin<3 else "Ready to drive")
@@ -466,7 +488,11 @@ func action(key: String):
 			depart(route.west,18,route.coast,route.inbound,route.city)
 		"Recover":
 			s=maxf(12,minf(s,route.stops[next].s-18))
+			if route.depot and s<55: s=20
 			reset_bus()
+			if route.depot and s==20:
+				x=-route.half(s)-13
+				place()
 		"Mode":
 			controls.mode=(controls.mode+1)%3
 			controls.reset()
@@ -515,6 +541,15 @@ func action(key: String):
 			optics.under=0
 			optics.healthy=0
 			checkpoint.save(self)
+		"GraphicsLock":
+			graphics_locked=not graphics_locked
+			if graphics_locked:
+				optics.economy=0
+				optics.under=0
+				optics.healthy=0
+				slow_time=0
+				scale_view()
+			graphics_preferences(true)
 		"Quality":
 			optics.economy=0
 			optics.healthy=0
@@ -532,6 +567,7 @@ func action(key: String):
 			slow_time=0
 			scale_view()
 			apply_frame_limit()
+			graphics_preferences(true)
 
 func reset_bus():
 	bus.prime_mirrors()
@@ -660,7 +696,7 @@ func drive(dt: float):
 			speed=move_toward(speed,0,dt*maxf(0.4,braking+minf(resistance,0.65)))
 			reverse_delay=0
 		else:
-			reverse_delay+=dt
+			reverse_delay=0 if controls.accel else reverse_delay+dt
 			if reverse_delay>0.82: speed=move_toward(speed,-4.8,dt*1.75)
 	elif cruise:
 		speed=aid.control(self,dt,thrust-resistance,wet,load_ratio)
@@ -688,8 +724,10 @@ func drive(dt: float):
 			if gap<0.12:
 				speed=0
 				cruise=false
+	if route.depot and old<108:
+		speed=minf(speed,5.5+smoothstep(55,108,old)*10)
 	ride.acceleration=lerpf(ride.acceleration,(speed-before)/dt,1-exp(-dt*9)) if dt>0 else 0.0
-	travel_scale=1.0+smoothstep(5.0,16.5,speed) if fast else 1.0
+	travel_scale=1.0+smoothstep(5.0,16.5,speed) if fast and not (route.depot and old<108) else 1.0
 	# Lateral dynamics in the road frame. With the wheel centred the
 	# steering assist follows the current curvature, preserving lateral offset.
 	# Steering can turn the front tyres at rest. Heading needs wheel travel.
@@ -703,6 +741,13 @@ func drive(dt: float):
 	# Preserve lane position while the carriageway tapers or opens out.
 	x+=route.half(old)-route.half(s)
 	x-=sin(yaw)*speed*dt
+	# Follow the painted exit curve in the road frame, leaving room to steer.
+	if route.depot and minf(old,s)<108 and (old>=54 or x+route.half(s)< -5):
+		var offset:=x+route.half(s)
+		x+=(smoothstep(54,108,s)-smoothstep(54,108,old))*14.7*(1-smoothstep(1.7,3.4,offset))
+		if s<54 and offset< -5:
+			var room:=1.6+smoothstep(30,40,s)*1.0
+			x=clampf(x,-route.half(s)-13-room,-route.half(s)-13+room)
 	# Project the coach corners onto the road normal, including tail swing.
 	var half := route.half(s)
 	var span := 1.36*cos(yaw)+5.28*absf(sin(yaw))
@@ -825,9 +870,15 @@ func service(dt: float):
 	else:
 		progress=0
 
+func heading()->float:
+	if route.depot and s>54 and s<108:
+		var t:=(s-54)/54.0
+		return yaw-atan(14.7*6*t*(1-t)/54)*(1-smoothstep(1.7,3.4,x+route.half(s)))
+	return yaw
+
 func place():
 	bus.transform=route.pose(s,x)
-	bus.rotate_object_local(Vector3.UP,yaw)
+	bus.rotate_object_local(Vector3.UP,heading())
 	bus.ground.global_transform=bus.global_transform
 	weather.on_road(bus.global_transform,speed,clock)
 	bus.wet_glow.visible=bus.brakes.visible and weather.mode in [2,3]
@@ -864,7 +915,7 @@ func _physics_process(dt):
 	airspace.tick(dt,self)
 	railway.tick(self)
 	metro.update_train(self,dt)
-	traffic.tick(dt,clock,s,x,speed,progress,yaw)
+	traffic.tick(dt,clock,s,x,speed,progress,heading())
 	if traffic.hit>0:
 		crash(traffic.hit,traffic.hit_side,traffic.hit_along)
 	patrol.tick(self,dt)
@@ -911,7 +962,7 @@ func _process(dt):
 			bus.reflect_road(dt,reduced,protection)
 		elif bus.mirror_warmup<3:
 			bus.prime_mirrors()
-		if OS.has_feature("android") and not protection:
+		if OS.has_feature("android") and not protection and not graphics_locked:
 			slow_time=clampf(slow_time+minf(dt,0.12)*(1.0 if dt>0.052 else -0.55),0,8)
 			if optics.economy==2 and slow_time>(1.8 if compact_gpu else 3.0): protect()
 		weather.rain.global_position=camera.global_position+Vector3.UP*7-camera.global_basis.z*6

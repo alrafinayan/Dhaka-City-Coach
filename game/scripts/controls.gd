@@ -6,6 +6,7 @@ var mode := 0
 var sensitivity := 1.45
 var zero := 0.0
 var turn := 0.0
+var rebase:=false
 var drag_angle := 0.0
 var wheel_delta := 0.0
 var held := {}
@@ -35,14 +36,22 @@ func grab(id: int, what: String, p: Vector2):
 		steering_finger=id
 		drag_origin=cab_pos if what=="CabWheel" else wheel_pos
 		held[id]="Wheel"
+		rebase=false
 		drag_angle=(p-drag_origin).angle()
 		wheel_delta=turn*LOCK
 	else:
 		held[id]=what
 
 func drag(id: int, p: Vector2, delta: Vector2):
-	if held.get(id)=="Wheel" and p.distance_to(drag_origin)>16:
+	if held.get(id)=="Wheel":
+		if p.distance_to(drag_origin)<28:
+			rebase=true
+			return
 		var angle := (p-drag_origin).angle()
+		if rebase or absf(angle_difference(drag_angle,angle))>2.6:
+			rebase=false
+			drag_angle=angle
+			return
 		wheel_delta=clampf(wheel_delta+1.8*angle_difference(drag_angle,angle),-LOCK,LOCK)
 		drag_angle=angle
 	elif held.get(id)=="Orbit":
@@ -76,8 +85,8 @@ func tick(dt: float, speed := 0.0):
 		desired=wheel_delta/LOCK
 	if mode==2:
 		desired=clampf((sensor()-zero)*sensitivity,-1,1)
-		if absf(desired)<0.04:
-			desired=0
+		desired=signf(desired)*maxf(0,absf(desired)-0.045)/0.955
+		desired=lerpf(turn,desired,1-exp(-dt*12))
 	if down("Left") or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		wheel_held_angle=false
 		desired=-1

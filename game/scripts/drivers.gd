@@ -10,6 +10,7 @@ var choose:=false
 var warning:=""
 var busy:=false
 var guest:=false
+var updater:=preload("res://scripts/updates.gd").new()
 var email:=LineEdit.new()
 var password:=LineEdit.new()
 @onready var account=get_node("/root/Accounts")
@@ -54,6 +55,12 @@ func _ready():
 	email.text_submitted.connect(func(_s):password.grab_focus())
 	password.text_submitted.connect(func(_s):handle("Login"))
 	refresh_login()
+	add_child(updater)
+	updater.setup(self)
+	updater.startup_check()
+
+func _process(_dt):
+	if updater.opened: queue_redraw()
 
 func select(i:int):
 	slot=i
@@ -68,6 +75,10 @@ func _draw():
 	ws=size
 	zones.clear()
 	draw_rect(Rect2(Vector2.ZERO,ws),Color("06141f"))
+	if updater.opened:
+		for entry in [email,password,field]: entry.hide()
+		updater.render(self)
+		return
 	var p:=(ws-Vector2(1020,628))*0.5
 	panel(Rect2(p,Vector2(1020,628)),Color("0e2434"),28,LINE)
 	draw_texture_rect(preload("res://art/icon.png"),Rect2(p+Vector2(34,23),Vector2(74,74)),false)
@@ -111,8 +122,8 @@ func _draw():
 		for i in Network.ROADS.size():
 			var pos:=p+Vector2(36+474*(i%2),220+55*floori(i/2.0))
 			button("Road"+str(i),Rect2(pos,Vector2(460,48)),Network.ROADS[i][0])
-		txt(p+Vector2(38,584),"New departure replaces this mode’s trip.",16,GOLD)
-		button("Resume",Rect2(p+Vector2(510,559),Vector2(460,50)),"Continue / Start at Uttara",true)
+		txt(p+Vector2(38,584),"Pick a route to leave its terminal and replace this trip.",16,GOLD)
+		button("Resume",Rect2(p+Vector2(510,559),Vector2(460,50)),"Continue / Uttara terminal",true)
 	else:
 		button("Online",Rect2(p+Vector2(742,30),Vector2(240,62)),"Sign in online")
 		txt(p+Vector2(40,154),"LOCAL PROFILES    /    SEPARATE SAVES",16,MUTED)
@@ -130,6 +141,10 @@ func _draw():
 
 func handle(id:String):
 	if busy:return
+	if updater.opened:
+		updater.handle(id)
+		queue_redraw()
+		return
 	if id in ["Login","Create"]:
 		var secret:=password.text
 		password.clear()
@@ -170,6 +185,7 @@ func handle(id:String):
 	elif id=="Back": choose=false
 	elif id in ["Free","Service"]: free_drive=id=="Free"
 	elif id=="Resume" or id.begins_with("Road"):
+		updater.startup=false
 		busy=true
 		queue_redraw()
 		Engine.set_meta("driver_slot",slot)

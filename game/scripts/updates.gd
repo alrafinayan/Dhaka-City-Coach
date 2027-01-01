@@ -28,7 +28,34 @@ var progress := 0.0
 var installer_requested := false
 var editor: LineEdit
 var hud
-var start_delay := 5.0
+var start_delay := 0.25
+var startup := false
+
+func startup_check():
+	if Engine.has_meta("coach_checked"):
+		set_process(false)
+		return
+	if not automatic or not repo: return
+	startup=true
+	if stage==Stage.READY:
+		prompt_update()
+	elif stage in [Stage.IDLE,Stage.FOUND]:
+		stage=Stage.IDLE
+		set_process(true)
+
+func prompt_update():
+	if not startup or not hud: return
+	startup=false
+	Engine.set_meta("coach_checked",true)
+	if stage not in [Stage.READY,Stage.FOUND] or opened: return
+	if hud.game:
+		var g=hud.game
+		if g.radio.opened or g.tickets.opened or g.missions.opened or g.map_open or g.complete:
+			g.notify_driver("Update available   /   Pause > Updates",5)
+			return
+		if not g.paused: g.action("Pause")
+	show_panel()
+	hud.queue_redraw()
 
 static func normalize(raw:String) -> String:
 	var value:=raw.strip_edges().trim_prefix(SOURCE).trim_suffix("/").trim_suffix(".git")
@@ -116,7 +143,7 @@ func _process(dt:float):
 		verify_step()
 	elif stage==Stage.FETCH and request:
 		progress=clampf(float(request.get_downloaded_bytes())/latest.size,0,1)
-	elif stage==Stage.IDLE and automatic and repo and due():
+	elif stage==Stage.IDLE and automatic and repo and (startup or due()):
 		start_delay-=dt
 		if start_delay<=0: check()
 	else:
@@ -190,7 +217,8 @@ func accept_manifest(raw:String):
 	checked_at=int(Time.get_unix_time_from_system())
 	stage=Stage.FOUND if latest.code>local.code else Stage.CURRENT
 	if not persist(): message="Settings could not be saved on this phone."
-	if stage==Stage.FOUND and not opened and hud and not hud.game.paused:
+	if startup: prompt_update()
+	elif stage==Stage.FOUND and not opened and hud and hud.game and not hud.game.paused:
 		hud.game.notify_driver("Update v%s available   /   Pause > Update ready"%latest.version,4)
 
 func start_verify(install:bool):
@@ -240,7 +268,7 @@ func offer_install():
 		message="Ready to install on Android."
 		return
 	var game=hud.game
-	if game.checkpoint.enabled and not game.checkpoint.hold and not game.complete and not game.checkpoint.save(game):
+	if game and game.checkpoint.enabled and not game.checkpoint.hold and not game.complete and not game.checkpoint.save(game):
 		message="Trip save failed. Free space and try Install again."
 		return
 	# GodotIO.openURI shares a FileProvider content URI with read-only access.
@@ -361,7 +389,7 @@ func render(h):
 	if stage==Stage.SETUP: p.y=34
 	h.panel(Rect2(p,Vector2(780,470)),Color("0c1d2cfb"),25,h.LINE)
 	h.txt(p+Vector2(36,52),"Game updates",31)
-	h.button("UpdateBack",Rect2(p+Vector2(594,15),Vector2(150,52)),"Back")
+	h.button("UpdateBack",Rect2(p+Vector2(594,15),Vector2(150,52)),"Later" if stage in [Stage.READY,Stage.FOUND] else "Back")
 	h.txt(p+Vector2(38,89),"DHAKA CITY COACH    /    "+("v"+local.version if local else "EDITOR")+"    /    ANDROID  ARM64",15,h.LIME)
 	h.draw_line(p+Vector2(36,108),p+Vector2(744,108),h.LINE,2)
 	if stage==Stage.SETUP:
@@ -395,7 +423,7 @@ func render(h):
 	elif stage==Stage.READY:
 		h.txt(p+Vector2(37,243),"Your trip will be saved. Confirm the update in Android.",17,h.MUTED)
 	elif stage==Stage.FOUND:
-		h.txt(p+Vector2(37,243),"Wi-Fi recommended. You can keep driving during the download.",17,h.MUTED)
+		h.txt(p+Vector2(37,243),"Tap Download to update or Later to continue playing.",17,h.MUTED)
 	if busy():
 		h.button("StopUpdate",Rect2(p+Vector2(36,276),Vector2(225,58)),"Cancel")
 	elif stage==Stage.FOUND:
@@ -405,7 +433,7 @@ func render(h):
 		h.button("RemoveUpdate",Rect2(p+Vector2(278,276),Vector2(197,58)),"Delete file")
 	else:
 		h.button("CheckNow",Rect2(p+Vector2(36,276),Vector2(225,58)),"Check now",true)
-	h.button("AutoUpdates",Rect2(p+Vector2(496,276),Vector2(248,58)),"Daily check   /   "+("ON" if automatic else "OFF"),automatic)
+	h.button("AutoUpdates",Rect2(p+Vector2(496,276),Vector2(248,58)),"At launch   /   "+("ON" if automatic else "OFF"),automatic)
 	h.draw_line(p+Vector2(36,363),p+Vector2(744,363),h.LINE,2)
 	var channel:String=repo if repo.length()<=46 else repo.left(43)+"…"
 	h.txt(p+Vector2(37,399),"GITHUB RELEASES",14,h.LIME)

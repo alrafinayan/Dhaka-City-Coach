@@ -53,6 +53,7 @@ func clear_of_road(p:Vector3,radius:float)->bool:
 	return true
 
 func add(tag:String,t:Transform3D,col:=Color.WHITE):
+	if tag in ["apartments","heritage","tower"] and not clear_of_road(t.origin,13): return
 	if tag=="grove" and not clear_of_road(t.origin,4.85*maxf(t.basis.x.length(),t.basis.z.length())): return
 	if not groups.has(tag): groups[tag]=[]
 	groups[tag].append([t,col])
@@ -104,7 +105,9 @@ func populate(c,s:float):
 		if city and straight and int(s)%80==0:
 			for dz in [-4.6,-2.7,-0.8]:
 				add("cones",t.translated_local(Vector3(edge+side*3.94,0.08,dz)))
-		if int(s)%60==0:
+		if int(s)%60==0 and straight and clear_of_road(t*Vector3(near,0,6.6),2.6):
+			# Keep later building footprints away from the parked car.
+			reserve_disk(t*Vector3(near,0,6.6),2.55)
 			var p:=Vector3(near,0.036,6.6)
 			add("parked",t*Transform3D(Basis(Vector3.UP,0.025 if side<0 else PI-0.043),p),Color(["e9e5d8","8aadb3","b55c48","639081"][rng.randi()%4]))
 			c.shade.frame=t

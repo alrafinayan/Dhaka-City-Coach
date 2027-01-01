@@ -162,23 +162,7 @@ static func depot(c,t: Transform3D):
 			m.frame=b.frame
 			a.frame=b.frame
 			var col := Color(["a4332a","146464","254a71","c47e21"][j+(2 if side>0 else 0)])
-			b.rounded(Vector3(0,1.04,0),Vector3(2.57,1.41,10.6),0.17,col)
-			b.rounded(Vector3(0,2.41,0),Vector3(2.51,1.57,10.54),0.18,Color("172e3b"))
-			b.rounded(Vector3(0,3.26,0),Vector3(2.57,0.31,10.62),0.14,CREAM)
-			m.box(Vector3(0,2.18,5.28),Vector3(2.25,0.85,0.048),Color("385765"))
-			a.board(Vector3(0,2.91,5.33),2.01,0.45,8)
-			m.box(Vector3(0,1.33,5.32),Vector3(2.42,0.07,0.04),GOLD)
-			for k in 4:
-				m.box(Vector3(0,0.7+k*0.112,5.32),Vector3(1.14,0.05,0.06),STEEL)
-			for edge in [-1,1]:
-				m.box(Vector3(edge*0.97,0.91,5.32),Vector3(0.43,0.22,0.05),CREAM)
-				m.box(Vector3(edge*1.4,2.46,5.27),Vector3(0.24,0.48,0.2),STEEL)
-				m.box(Vector3(edge*1.29,1.26,0),Vector3(0.04,0.12,10.36),GOLD)
-				for k in 8:
-					m.box(Vector3(edge*1.26,2.41,4.6-1.29*k),Vector3(0.03,1.36,0.09),Color("728084"))
-				for z in [-3.35,3.51]:
-					m.oval(Vector3(edge*1.19,0.55,z),Vector3(0.165,0.56,0.56),Color("191e22"))
-					m.oval(Vector3(edge*1.33,0.55,z),Vector3(0.055,0.31,0.31),Color("aab7ba"))
+			parked(b,m,a,col)
 			b.frame=t
 			a.frame=t
 			m.frame=t
@@ -188,22 +172,78 @@ static func depot(c,t: Transform3D):
 		b.box(Vector3(7.12*side,5.49,-1.2),Vector3(0.27,0.26,3.64),TEAL)
 		a.board(Vector3(7.31*side,5.51,-1.22),4.8,1.22,11,side*PI/2)
 
+static func parked(b,m,a,col:Color):
+	b.rounded(Vector3(0,1.04,0),Vector3(2.57,1.41,10.6),0.17,col)
+	b.rounded(Vector3(0,2.41,0),Vector3(2.51,1.57,10.54),0.18,Color("172e3b"))
+	b.rounded(Vector3(0,3.26,0),Vector3(2.57,0.31,10.62),0.14,CREAM)
+	m.box(Vector3(0,2.18,5.28),Vector3(2.25,0.85,0.048),Color("385765"))
+	m.box(Vector3(0,2.92,5.33),Vector3(2.14,0.38,0.06),STEEL)
+	for side in [-1,1]:
+		m.beam(Vector3(side*0.12,1.8,5.34),Vector3(side*0.87,2.21,5.34),0.037,STEEL)
+		m.box(Vector3(side*0.89,0.93,5.36),Vector3(0.18,0.12,0.04),GOLD)
+	m.box(Vector3(0,0.46,5.32),Vector3(0.48,0.17,0.05),TEAL)
+	m.box(Vector3(0,1.33,5.32),Vector3(2.42,0.07,0.04),GOLD)
+	for k in 4:
+		m.box(Vector3(0,0.7+k*0.112,5.32),Vector3(1.14,0.05,0.06),STEEL)
+	for edge in [-1,1]:
+		m.box(Vector3(edge*0.97,0.91,5.32),Vector3(0.43,0.22,0.05),CREAM)
+		m.box(Vector3(edge*1.4,2.46,5.27),Vector3(0.24,0.48,0.2),STEEL)
+		m.box(Vector3(edge*1.29,1.26,0),Vector3(0.04,0.12,10.36),GOLD)
+		for k in 8:
+			m.box(Vector3(edge*1.26,2.41,4.6-1.29*k),Vector3(0.03,1.36,0.09),Color("728084"))
+		for z in [-3.35,3.51]:
+			m.oval(Vector3(edge*1.19,0.55,z),Vector3(0.165,0.56,0.56),Color("191e22"))
+			m.oval(Vector3(edge*1.33,0.55,z),Vector3(0.055,0.31,0.31),Color("aab7ba"))
+
 static func departure(c):
 	var r=c.route
-	var frame:Transform3D=r.pose(34,-r.half(34)-12)
-	var t:=frame*Transform3D(Basis(Vector3.UP,PI/2),Vector3.ZERO)
-	for b in [c.blocks,c.station,c.fixtures]: b.frame=t
-	depot(c,t)
-	for b in [c.blocks,c.station,c.fixtures,c.wayfinding,c.bulbs]: b.frame=frame
-	for side in [-1]:
-		c.blocks.box(Vector3(6+side*4,2.6,-13),Vector3(0.28,5.2,0.28),TEAL)
-		for k in 4:
-			c.fixtures.box(Vector3(6+side*4,0.33+k*0.59,-13),Vector3(0.31,0.23,0.31),GOLD)
-	c.blocks.box(Vector3(6,5.62,-13),Vector3(8.5,1.95,0.3),STEEL)
-	sign_face(c.wayfinding,Vector3(6,5.62,-12.83),7.94,74)
-	c.bulbs.box(Vector3(6,4.6,-13),Vector3(6.8,0.075,0.12),CREAM)
-	for i in 5:
-		c.fixtures.box(Vector3(6,0.053,6-3*i),Vector3(0.13,0.024,2),CREAM)
-	for k in [-1,1]:
-		c.fixtures.beam(Vector3(6,0.054,-8),Vector3(6+k,0.054,-6),0.17,CREAM,0.03)
-	for b in [c.blocks,c.station,c.fixtures,c.wayfinding,c.bulbs]: b.frame=Transform3D.IDENTITY
+	var b=c.blocks
+	var m=c.fixtures
+	var batches:=[b,m,c.station,c.wayfinding,c.bulbs]
+	var bay:Transform3D=r.pose(20,-r.half(20)-13)
+	for side in [-1,1]:
+		for j in (1 if side<0 else 2):
+			var dx:float=side*(5.35+4.4*j)
+			for mesh in batches: mesh.frame=bay
+			m.box(Vector3(dx-2*side,0.06,0),Vector3(0.14,0.024,14),CREAM)
+			m.box(Vector3(dx,0.06,-7),Vector3(4,0.024,0.14),CREAM)
+			for mesh in batches: mesh.frame=bay.translated_local(Vector3(dx,0.04,-0.8-j))
+			sign_face(c.wayfinding,Vector3(0,2.92,5.37),1.59,place_id(r,r.length))
+			parked(b,m,c.station,Color(["a4332a","146464","254a71","c47e21"][j+(2 if side>0 else 0)]))
+	for mesh in batches: mesh.frame=bay
+	# Covered ticket hall beside the exit aisle.
+	b.box(Vector3(-12,2,-13),Vector3(6,4,29),CREAM)
+	b.box(Vector3(-10,0.15,-13),Vector3(10,0.29,29),Color("918c82"))
+	b.box(Vector3(-9.8,4.32,-13),Vector3(10.5,0.53,30),TEAL)
+	b.box(Vector3(-9.8,4.62,-13),Vector3(10.6,0.1,30),GOLD)
+	for i in 6:
+		var z:= -2.2-i*4.5
+		b.box(Vector3(-5.2,2.14,z-2),Vector3(0.33,4,0.33),CREAM)
+		m.box(Vector3(-8.94,1.94,z),Vector3(0.16,1.75,3.98),Color("233846"))
+		m.box(Vector3(-8.75,1.23,z),Vector3(0.64,0.15,4),STEEL)
+		sign_face(c.wayfinding,Vector3(-8.85,3.39,z),4.1,50 if i%2 else 55,PI/2)
+		person(m,Vector3(-6.25-i%2,0.31,z),Color(["bb6436","198d8b","755b96"][i%3]),1)
+	sign_face(c.wayfinding,Vector3(-11.9,3.04,1.55),5.85,place_id(r,0))
+	sign_face(c.wayfinding,Vector3(-11.9,1.49,1.55),5.85,50)
+	for j in 7:
+		c.instances.add("grove",bay.translated_local(Vector3(-17.9,4.3,6-j*6)),Color("71905a"))
+	for i in 6:
+		m.box(Vector3(8,0.29,-10-i*3),Vector3(0.55,0.55,2.99),GOLD if i%2 else STEEL)
+	var gate:Transform3D=r.pose(48,-r.half(48)-13)
+	for mesh in batches: mesh.frame=gate
+	for side in [-1,1]:
+		b.box(Vector3(side*5,3,0),Vector3(0.64,6,0.88),TEAL)
+		for j in 4:
+			m.box(Vector3(side*5,0.35+j*0.59,0),Vector3(0.68,0.29,0.92),GOLD)
+		c.bulbs.box(Vector3(side*4.4,5.25,0),Vector3(0.52,0.13,0.33),Color("72f7ac"))
+	b.box(Vector3(0,6.54,0),Vector3(10.8,2.47,0.45),STEEL)
+	sign_face(c.wayfinding,Vector3(0,6.54,0.24),9.7,74)
+	for at in range(26,107,4):
+		var shift:=14.7*smoothstep(54,108,at)
+		m.frame=r.pose(at,-r.half(at)-13+shift)
+		m.frame=m.frame.rotated_local(Vector3.UP,-atan(3.675*(smoothstep(54,108,at+2)-smoothstep(54,108,at-2))))
+		m.box(Vector3(0,0.062,0),Vector3(0.19,0.027,2.18),GOLD)
+		if at%12==2:
+			for side in [-1,1]:
+				m.beam(Vector3(0,0.06,-1.1),Vector3(side*0.96,0.06,0.14),0.19,GOLD,0.03)
+	for mesh in batches: mesh.frame=Transform3D.IDENTITY

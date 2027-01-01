@@ -147,7 +147,7 @@ func road_piece(s: float):
 		strip(asphalt,frame,target,-34,-0.08,0.029,Color("b0aca2"),0,Rect2(0,-fposmod(s,16)/16-0.25,7,0.25))
 		if int(s)%8==0:
 			strip(blocks,frame,target,-2.6,-2.45,0.043,LINE,0)
-		if s<48: strip(blocks,frame,target,-9.5,-9.35,0.043,GOLD,0)
+		if s<48: strip(blocks,frame,target,-16.5,-16.35,0.043,GOLD,0)
 	if not route.west and route.bay_width(s)>0 and s>=120:
 		var apron:=route.pose(s,-route.half(s))
 		var apron_end:=route.pose(s+4,-route.half(s+4))
@@ -418,6 +418,8 @@ func market(p: Vector3, side: int):
 	var width := rng.randf_range(7,13)
 	var val := rng.randi_range(5,9)
 	var offset := Vector3.RIGHT*sign_dir
+	for z in [-0.5,0.0,0.5]:
+		if not instances.clear_of_road(blocks.frame*(p+Vector3.BACK*width*z),2.6): return
 	var front := p+offset*1.61
 	blocks.box(p+Vector3.UP*1.74,Vector3(3.2,3.7,width),Color(WALLS[val%7]))
 	var r := Vector3.BACK*width*0.5
@@ -559,8 +561,13 @@ func building(f: Dictionary):
 	var h := float(f.levels)*3.2+0.4
 	var wall := Color(WALLS[rng.randi()%7])
 	var road := route.pose(f.s)
+	# Sample complete walls, including long facades that straddle a bend.
+	var previous:=route.local(ring[-2])
 	for ll in ring.slice(0,-1):
 		var p := route.local(ll)
+		for i in range(0,ceili(previous.distance_to(p)),3):
+			if not instances.clear_of_road(previous+previous.direction_to(p)*i,1.7): return
+		previous=p
 		var x := (road.affine_inverse()*p).x
 		if x > -route.half(f.s)-(9.0 if at_station(f.s) else 3.5) and x < route.half(f.s)+11.6:
 			return

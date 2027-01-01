@@ -124,6 +124,8 @@ var has_prompt:=false
 
 func prompt():
 	var text: String=game.message if game.timeout>0 else ""
+	if game.route.depot and game.s<103 and game.x< -game.route.half(game.s) and not text:
+		text="Hold GAS  /  Exit straight ahead" if game.s<54 else "Signal right  /  Merge when clear"
 	var st=game.route.stops[game.next]
 	var d: float=INF if game.free_drive else st.s-game.s
 	if absf(d)<=28 and not game.camera.rear and not game.bus.door_open:
@@ -281,9 +283,10 @@ func settings():
 		else:
 			button("Restart",Rect2(p+Vector2(205,412),Vector2(360,68)),"Drive again",true)
 		return
-	button("Mode",Rect2(p+Vector2(38,117),Vector2(218,58)),game.controls.MODES[game.controls.mode],true)
-	button("Calibrate",Rect2(p+Vector2(273,117),Vector2(218,58)),"Calibrate tilt")
-	button("Quality",Rect2(p+Vector2(509,117),Vector2(221,58)),"Graphics   /   "+("Low" if game.protection else ("Medium" if game.reduced else "High")))
+	button("Mode",Rect2(p+Vector2(38,117),Vector2(145,58)),game.controls.MODES[game.controls.mode],true)
+	button("Calibrate",Rect2(p+Vector2(192,117),Vector2(150,58)),"Calibrate tilt")
+	button("Quality",Rect2(p+Vector2(351,117),Vector2(196,58)),"Graphics  /  "+("Low" if game.protection else ("Medium" if game.reduced else "High")))
+	button("GraphicsLock",Rect2(p+Vector2(556,117),Vector2(174,58)),"Locked" if game.graphics_locked else "Auto quality",game.graphics_locked)
 	txt(p+Vector2(39,216),"Tilt sensitivity",18,MUTED)
 	slider=Rect2(p+Vector2(236,185),Vector2(416,50))
 	zones.Slider=slider

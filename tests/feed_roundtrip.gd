@@ -41,10 +41,18 @@ func run():
 	assert(Client.normalize("https://github.com/sample/coach/")=="sample/coach")
 	for bad in ["owner","owner/..","other/domain/path","../app","https://github.com.example/user/repo","user/app#123","x/y?foo","file:///bad"]:
 		assert(Client.normalize(bad).is_empty())
+	var login=load("res://scripts/hud.gd").new()
+	u.hud=login
+	u.checked_at=int(Time.get_unix_time_from_system())
+	u.startup_check()
 	u.start_delay=0
 	u._process(0.1)
 	await settle(u)
-	assert(u.stage==Client.Stage.FOUND, u.message)
+	assert(u.stage==Client.Stage.FOUND and u.opened, u.message)
+	u.handle("UpdateBack")
+	u.hud=null
+	login.free()
+	print("Signed startup prompt bypassed same-day throttle")
 	var resumed:=Client.new()
 	root.add_child(resumed)
 	resumed.local=u.local.duplicate()

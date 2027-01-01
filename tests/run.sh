@@ -102,3 +102,6 @@ grep -q 'IMPACT VIEWS PASSED' "$log"
 timeout 100 godot --headless --script ../tests/upgrade.gd 2>&1 | tee "$log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 grep -q 'CAB AND ROAD PASSED' "$log"
+timeout 90 godot --headless --script ../tests/launch.gd 2>&1 | tee "$log"
+if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
+grep -q 'LAUNCH PASSED' "$log"

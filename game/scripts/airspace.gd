@@ -18,6 +18,8 @@ var wait := 6.0
 var duration := 0.0
 var start := Vector3.ZERO
 var velocity := Vector3.ZERO
+var strobes:MeshInstance3D
+var drift:=Vector3.ZERO
 var previous_distance := 0.0
 
 func _ready():
@@ -37,19 +39,40 @@ func _ready():
 
 func jet():
 	var b=Batch.new()
-	b.oval(Vector3.ZERO,Vector3(2,2.1,18),PAINT,18)
-	b.oval(Vector3(0,0.55,-15.3),Vector3(1.17,0.59,1.9),INK)
-	b.face(Vector3(0,1,8),Vector3(0,6.7,14),Vector3(0,6.7,17),Vector3(0,0,16),TEAL)
+	# Tapered nose, pressurised barrel and raised tail cone.
+	var rings:=[[ -18.7,0.08,-0.56],[-18,1.05,-0.38],[-16.6,1.68,-0.16],[-14.4,1.98,0],[-12,2,0],[10,2,0],[13,1.79,0.19],[16,1.08,0.66],[19,0.19,1.14]]
+	for k in rings.size()-1:
+		for i in 24:
+			var corners:=[]
+			for j in [0,1]:
+				var row:Array=rings[k+j]
+				for a in [i,i+1]:
+					var angle:float=a*TAU/24
+					corners.append(Vector3(cos(angle)*row[1],sin(angle)*row[1]+row[2],row[0]))
+			b.face(corners[0],corners[1],corners[3],corners[2],TEAL if i in range(15,21) else PAINT)
+	b.oval(Vector3(0,0.62,-16.34),Vector3(1.66,0.52,1.44),INK,16)
+	var flash:=Batch.new()
 	for side in [-1,1]:
-		b.face(Vector3(0,0,-5),Vector3(17*side,1.2,4),Vector3(17*side,1.2,6),Vector3(0,0,3),Color("bbc6cb"))
-		b.beam(Vector3(17*side,1.2,5),Vector3(18*side,2.8,5),0.68,RED)
-		b.face(Vector3(0,0,10),Vector3(6*side,1,14),Vector3(6*side,1,15.5),Vector3(0,0,14),TEAL)
-		b.oval(Vector3(side*6,-1,-2),Vector3(1.18,1.25,2.7),TEAL)
-		b.oval(Vector3(side*6,-1,-4),Vector3(0.93,0.93,0.36),INK)
-		for i in 19:
-			var z := i*1.13-11
-			var x := 1.94*sqrt(1-z*z/324)
-			b.box(Vector3(side*x,0.2,z),Vector3(0.18,0.49,0.47),INK)
+		var x:float=side
+		b.face(Vector3(x*0.09,1,8),Vector3(x*0.09,7.6,15),Vector3(x*0.09,7.6,17.5),Vector3(x*0.09,1,16),TEAL)
+		b.oval(Vector3(x*0.11,4.5,14.25),Vector3(0.035,1.38,1.38),RED,14)
+		b.face(Vector3(x,-0.58,-5.6),Vector3(17.3*x,1.34,3.5),Vector3(17.3*x,1.38,5.3),Vector3(x,-0.58,3.4),Color("c8d2d7"))
+		b.beam(Vector3(x,-0.58,-5.6),Vector3(17.3*x,1.34,3.5),0.18,Color("899ca6"))
+		b.face(Vector3(17.3*x,1.34,3.5),Vector3(18*x,3.4,5),Vector3(18*x,3.4,5.7),Vector3(17.3*x,1.38,5.3),TEAL)
+		b.face(Vector3(0,1,10),Vector3(6.6*x,2,15),Vector3(6.6*x,2,16.8),Vector3(0,1,15),PAINT)
+		var pod:=Vector3(x*6,-1.48,-2.9)
+		b.beam(pod,Vector3(x*6,0,0.3),0.57,Color("879aa8"))
+		b.oval(pod,Vector3(1.31,1.32,2.76),TEAL,16)
+		b.oval(pod+Vector3.FORWARD*1.88,Vector3(1.12,1.12,0.89),Color("afc1c9"),16)
+		b.oval(pod+Vector3.FORWARD*2.41,Vector3(1,1,0.48),INK,16)
+		b.oval(pod+Vector3.FORWARD*2.88,Vector3(0.28,0.28,0.28),PAINT)
+		for i in 32:
+			b.box(Vector3(x*1.98,0.32,i*0.69-11.5),Vector3(0.08,0.41,0.26),INK)
+		for z in [-12.4,10.6]:
+			b.box(Vector3(x*1.99,0,z),Vector3(0.05,1.68,0.78),Color("c4d4d7"))
+		flash.oval(Vector3(17.4*x,1.5,4),Vector3.ONE*0.28,RED if x<0 else Color("00ff91"))
+	flash.oval(Vector3(0,-2.05,1),Vector3.ONE*0.22,RED)
+	strobes=flash.finish(models[0],"light")
 	b.finish(models[0])
 
 func helicopter():
@@ -135,6 +158,12 @@ func launch(id: int, frame: Transform3D, speed: float):
 	var height: float=[32.0,24.0,13.0][id]
 	start=frame.origin-frame.basis.z*lead+Vector3.UP*height-axis*245*size
 	velocity=axis*(490*size/duration)-frame.basis.z*4
+	if id==0:
+		# Enter beyond the far clip and bank gently through a climbing turn.
+		start-=axis*101
+		start.y+=rng.randf_range(26,52)
+		velocity+=axis*(202/duration)+Vector3.UP*3.2
+		drift=frame.basis.z*rng.randf_range(-42,42)
 	models[id].position=start
 	models[id].look_at(start+velocity)
 	models[id].show()
@@ -158,7 +187,13 @@ func tick(dt: float,g):
 		return
 	var model := models[kind]
 	model.position=start+velocity*age
-	if kind==1:
+	if kind==0:
+		var phase:=PI*age/duration
+		model.position+=drift*sin(phase)
+		model.look_at(model.position+velocity+drift*(PI/duration)*cos(phase))
+		model.rotate_object_local(Vector3.BACK,0.15*sin(phase)*signf(drift.dot(model.basis.x)))
+		strobes.visible=fmod(age,1.15)<0.17
+	elif kind==1:
 		rotor.rotation.y=age*22
 		tail.rotation.x=age*36
 		model.position.y+=0.48*sin(age*1.45)

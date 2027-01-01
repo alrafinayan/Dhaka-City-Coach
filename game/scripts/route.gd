@@ -75,7 +75,7 @@ func garage_distance(s:float)->float:
 	return gap
 
 func bay_width(s: float) -> float:
-	if depot and s<114: return 9.6*(1-smoothstep(48,114,s))
+	if depot and s<114: return 18.0*(1-smoothstep(62,114,s))
 	var i := near_plaza(s)
 	return 0.0 if i<0 else 6.4*(1-smoothstep(32,84,absf(s-plazas[i])))
 

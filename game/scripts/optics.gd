@@ -16,6 +16,7 @@ var under:=0
 var healthy:=0
 
 func feedback(g,rate:float):
+	if g.graphics_locked: return
 	var goal:int=g.frame_target()
 	under=under+1 if rate<goal*0.91 else 0
 	healthy=healthy+1 if rate>=goal*0.98 else 0

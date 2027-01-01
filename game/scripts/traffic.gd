@@ -34,6 +34,7 @@ var player_lamps:=false
 var indicator := 0
 var pace := 1.0
 var player_s := 0.0
+var lateral_speed:=0.0
 var player_x := 0.0
 var player_v := 0.0
 
@@ -478,6 +479,18 @@ func drive(c: Vehicle, dt: float):
 		if buffer<=room:
 			room=buffer
 			c.leader_speed=maxf(0,player_v)
+	# Anticipate a cut-in even without an indicator. A slow drift far away
+	# does not block the lane. Only react to a closing gap.
+	var clearance_time:=absf(side)/maxf(0.01,absf(lateral_speed))
+	var closing_rate:=c.speed-player_v*dir
+	var ahead:=(player_s-s)*dir-5.3-c.length*0.5
+	if side*lateral_speed>0 and clearance_time<2.2 and closing_rate>0 and ahead>0 and ahead<closing_rate*pace*2.5+6:
+		desire=minf(desire,maxf(0,player_v*dir)+ahead/(3.2*pace))
+		c.rethink=maxf(c.rethink,0.75)
+		if ahead<closing_rate*pace and horn_cooldown<=0 and ahead<28:
+			horn=true
+			c.reaction=1.65
+			horn_cooldown=3
 	var behind_bus := dir==1 and player_s>s and player_s-s<24 and absf(player_x-c.x)<1.65+c.width*0.5
 	# Anticipate a coach passing across the painted centre before bumper contact.
 	var home := route.lane(s,c.lane,dir)
@@ -638,8 +651,21 @@ func drive(c: Vehicle, dt: float):
 	# A stopped vehicle has zero lateral travel, including a pending merge.
 	var travel := minf(c.speed*dt*pace,maxf(0,room-0.32))
 	var dx := clampf(aim-c.x,-minf(1.6*dt,travel*0.17),minf(1.6*dt,travel*0.17))
-	c.x+=dx
-	c.s+=travel*dir
+	# Preserve distance to the outer lane when road width changes. Bound
+	# shoulders using the actual carriageway, including oncoming vehicles.
+	var next_s:=c.s+travel*dir
+	var half:=route.half(next_s)
+	var body_margin:=c.width*0.5+0.16
+	var outer:=3*half+route.median(next_s)+route.verge(next_s) if route.west else half+8.2
+	var outer_left:=-half-route.verge(next_s)+body_margin
+	var outer_right:=outer-body_margin
+	if dir>0: outer_right=half+route.inner(next_s)-body_margin
+	else: outer_left=half+body_margin
+	if travel>0:
+		var shift:=route.lane(next_s,c.lane,dir)-route.lane(s,c.lane,dir)
+		if absf(shift)<travel*0.5: c.x+=shift
+		c.x=clampf(c.x+dx,outer_left,outer_right)
+	c.s=next_s
 	c.roll_wheels(travel)
 	c.stuck=c.stuck+dt if (c.speed<0.4 or room<1) and not waiting and c.dwell<=0 else 0.0
 	c.visible=absf(c.s-player_s)<(338 if dir<0 and c.s>player_s else (215 if stream.junction else 149 if eco else 228))
@@ -868,6 +894,7 @@ func tick(dt: float, time: float, s: float, x: float, v: float, boarding: float,
 	coach_frame=route.pose(s,x).rotated_local(Vector3.UP,yaw)
 	player_s=s
 	player_x=x
+	lateral_speed=-sin(yaw)*v
 	player_v=v
 	horn=false
 	horn_cooldown=maxf(0,horn_cooldown-dt)

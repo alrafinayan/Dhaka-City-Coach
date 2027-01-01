@@ -71,13 +71,15 @@ static func populate(c,t:Transform3D,w:float,s:float):
 	for j in c.junctions:
 		if absf(s-j)<16: return
 	if c.at_station(s): return
-	if id%4==2:
+	if id%4==2 and c.instances.clear_of_road(t*Vector3(-w-6,0,-4),2.6):
+		c.instances.reserve_disk(t*Vector3(-w-6,0,-4),2.75)
 		c.instances.add("parking",t*Transform3D(Basis(Vector3.UP,-PI/2),Vector3(-w-6,0.04,-4)))
 	elif id%6==3:
 		model(c.detail,"tea_stall",Vector3(-w-5.7,0.04,-6.3),-PI/2)
 	if id%2==0:
 		# Recessed shutters with painted shop fascias and upper-storey windows.
 		var pos:=Vector3(-w-13.47,4,1)
+		if not c.instances.clear_of_road(t*pos,9.2): return
 		var type:=(id/2)%6
 		c.district.frame=t
 		var floors:=4+posmod(id/2,4)

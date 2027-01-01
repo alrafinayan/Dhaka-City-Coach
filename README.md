@@ -8,6 +8,14 @@ Drive from Mirpur 10 to Jatrabari or run an intercity service between Dhaka and 
 
 **আগের সংস্করণ থেকে আপডেট** — v1.38.0-তে **Pause → Updates** খুলে `alrafinayan/Dhaka-City-Coach` লিখুন। **Save and check → Download → Install** চাপুন। v1.39.0 থেকে ঠিকানা দেওয়া আছে।
 
+## Version 1.45.0
+
+Pick a road on the departure board to start in a marked terminal bay. Hold GAS, follow the yellow arrows under the exit gate and signal right before merging. Continue restores a saved drive.
+
+In Pause, select **Graphics / High** and tap **Auto quality** until it shows **Locked**. The selected tier stays on this phone across trips, independent of the FPS cap. Android low-memory warnings can still temporarily force safe settings until restart. Locking High can lower frame rate or increase heat.
+
+The signed update check now runs on launch with **Download** and **Later** choices. This version also revises aircraft, traffic cut-in response, parking and building clearance, tilt filtering, wheel touches through the hub and simultaneous brake and gas input.
+
 ## Version 1.44.0
 
 Pause → FPS cycles between Auto and fixed 30, 60 or 90 FPS targets. Adaptive effects and memory protection remain enabled. Device refresh, temperature and workload limit actual FPS. The red double-decker has a dedicated body. The coach now uses lens-aligned headlights, matching steering wheels and persistent windshield damage. Repair the bus at a garage. Bridge signs use the active route and tree placement checks the road surface.
@@ -28,7 +36,7 @@ The new alignments derive from © OpenStreetMap contributors under [ODbL](https:
 
 ## Version 1.39.0
 
-Signed local builds default to `alrafinayan/Dhaka-City-Coach`. Actions uses the repository that runs the workflow. Set `COACH_UPDATE_REPO` to override it. The game checks for a signed release shortly after startup once per day when enabled. A missing feed shows **Waiting for a release**. Use **Pause → Updates → Check now** to retry at any time. Only the small descriptor is fetched automatically. The player starts the APK download and confirms installation in Android.
+Signed local builds default to `alrafinayan/Dhaka-City-Coach`. Actions uses the repository that runs the workflow. Set `COACH_UPDATE_REPO` to override it. The game checks for a signed release on startup when enabled. A missing feed shows **Waiting for a release**. Use **Pause → Updates → Check now** to retry at any time. Only the small descriptor is fetched automatically. The player starts the APK download and confirms installation in Android.
 
 The channel requires a public, stable GitHub Release. The repository name alone does not publish files. If you are running the previous 1.38.0 test APK, enter the repository once under **Pause → Updates**. A clean 1.39.0 install needs no typing.
 
@@ -83,7 +91,7 @@ The V3 conversion includes 41 models. The game uses a selection of those meshes 
 
 ### Direct APK updates
 
-Install this version once with Android. For builds without an embedded repository, go to **Pause → Updates**, enter a trusted public GitHub repository as `owner/repo` and press **Save and check**. Signed Actions builds embed the repository automatically. The optional automatic check runs after startup at most once per day. Use **Update ready → Download → Install** and confirm in Android. A verified download survives restart. The panel supports cancellation and deletion. Android may ask for permission to install apps from this source. Keep Play Protect enabled.
+Install this version once with Android. For builds without an embedded repository, go to **Pause → Updates**, enter a trusted public GitHub repository as `owner/repo` and press **Save and check**. Signed Actions builds embed the repository automatically. The optional automatic check runs at launch. Use **Update ready → Download → Install** and confirm in Android. A verified download survives restart. The panel supports cancellation and deletion. Android may ask for permission to install apps from this source. Keep Play Protect enabled.
 
 Only the updater needs connectivity. The direct APK requests INTERNET and REQUEST_INSTALL_PACKAGES. The game verifies an RSA-signed release descriptor, package, ABI, increasing version code, size and SHA-256 digest. The APK is verified again before handing it to the system installer. Android checks signing continuity. There is no unattended installation. The local test key is private and excluded. Future updates require that exact signing key. Use your own backed-up production key from the first public build onward.
 

@@ -94,6 +94,10 @@ func tick(dt: float, bus: Node3D, controls: Controls, speed: float):
 		return
 	match view:
 		0:
+			if road and road.depot and station<74:
+				var lift:=1-smoothstep(24,44,station)
+				eye=frame*Vector3(0.65,4.1+3.4*lift,14.7+2.2*lift)
+				target=frame*Vector3(0,1.35,-5)
 			global_position=eye if reset else global_position.lerp(eye,1-exp(-dt*6.5))
 			look_at(target)
 		1:
