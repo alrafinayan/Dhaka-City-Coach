@@ -392,7 +392,7 @@ func _draw():
 	# driver changes seats, switches cameras or looks behind the bus.
 	if game.camera.inspect_left>0:
 		if not video_mode:
-			var point:=Vector2(ws.x*.5,ws.y*.27)
+			var point:=Vector2(ws.x*.5,ws.y*.665)
 			panel(Rect2(point-Vector2(149,22),Vector2(298,44)),INK,14)
 			txt(point+Vector2(0,7),"Damage  +%d%%     /     Total  %d%%"%[game.camera.added_damage,game.damage],19,GOLD,1)
 	elif game.camera.rear:
