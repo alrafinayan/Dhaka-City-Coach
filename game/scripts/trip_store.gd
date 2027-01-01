@@ -3,6 +3,8 @@ extends RefCounted
 # Two alternating slots ensure an interrupted save leaves a complete previous
 # checkpoint. State is deliberately small and contains no device identifiers.
 var prefix := "user://trip"
+var cloud
+var mode:="service"
 var saved_x:=0.0
 var serial := 0
 var elapsed := 0.0
@@ -13,6 +15,7 @@ var failed := false
 var manual_until := 0
 
 func label() -> String:
+	if cloud and not failed:return cloud.status()
 	if failed: return "Save failed  /  Retry"
 	if Time.get_ticks_msec()<manual_until: return "Saved on this phone"
 	return "Save on phone"
@@ -30,7 +33,9 @@ func read_slot(i: int) -> Dictionary:
 	if not file or file.get_length()>2048: return {}
 	var doc := JSON.new()
 	if doc.parse(file.get_as_text())!=OK: return {}
-	var data=doc.data
+	return validated(doc.data)
+
+func validated(data)->Dictionary:
 	if typeof(data)!=TYPE_DICTIONARY: return {}
 	for key in ["id","metres","next","served","fare","damage","passengers","paint"]:
 		if not (typeof(data.get(key)) in [TYPE_FLOAT,TYPE_INT]) or not is_finite(data[key]): return {}
@@ -41,6 +46,7 @@ func restore(game) -> bool:
 	var data := read_slot(0)
 	var other := read_slot(1)
 	if other.get("id",-1)>data.get("id",-1): data=other
+	if cloud:data=validated(cloud.trips.get(mode,{}))
 	if data.is_empty(): return false
 	serial=int(data.id)
 	# Missing keys preserve the defaults on a pre-1.29.1 install.
@@ -83,6 +89,7 @@ func restore(game) -> bool:
 	game.best_streak=clampi(int(data.get("best",0)),game.streak,game.served)
 	game.stop_bonus=clampi(int(data.get("bonus",0)),0,50*game.served)
 	game.damage=clampi(int(data.damage),0,100)
+	game.bus.dents.restore(game.bus,data.get("dents",[[game.damage/1.7,0,5.2]] if game.damage>0 else []) if game.damage>0 else [])
 	game.passengers=clampi(int(data.passengers),0,42)
 	game.tickets.booked.clear()
 	var seats: int=game.passengers
@@ -108,7 +115,7 @@ func save(game, reset := false) -> bool:
 	var payload:=JSON.stringify({"alignment":game.route.city,"depot":game.route.depot,"lateral":game.x,"city":"mirpur-v3","graphics":0 if game.protection else (1 if game.reduced else 2),"patrol":game.patrol.save(),"missions":game.missions.values,"journey":game.journey.save(),"id":next_id,"metres":0 if reset or game.complete else game.s,
 		"active":not reset and not game.complete,"steer":game.controls.mode,"sensitivity":game.controls.sensitivity,
 		"fast":game.fast,"city_cab":game.camera.city_cab,"cockpit":game.camera.view==1,"weather":game.weather.mode,
-		"fuel":game.roadside.fuel,"rested":game.roadside.rested,"paid":game.toll.paid,"next":game.next,"fare":game.fare,"damage":game.damage,"served":game.served,
+		"fuel":game.roadside.fuel,"rested":game.roadside.rested,"paid":game.toll.paid,"next":game.next,"fare":game.fare,"damage":game.damage,"dents":game.bus.dents.hits,"served":game.served,
 		"streak":game.streak,"best":game.best_streak,"bonus":game.stop_bonus,
 		"booked":game.tickets.booked,"passengers":game.passengers,"paint":game.bus.skin,"wide":game.camera.wide,"hands":game.camera.hands,"west":game.route.west,"coast":game.route.coast,"inbound":game.route.inbound})
 	if payload.to_utf8_buffer().size()>2048:
@@ -121,6 +128,7 @@ func save(game, reset := false) -> bool:
 	if not ok or FileAccess.get_file_as_string(temp)!=payload: return false
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(path))!=OK: return false
 	serial=next_id
+	if cloud:cloud.submit(mode,JSON.parse_string(payload))
 	failed=false
 	return true
 

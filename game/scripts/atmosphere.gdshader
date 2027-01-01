@@ -12,7 +12,7 @@ void sky(){
 	vec2 uv=vec2(atan(ray.x,ray.z)*0.15915+0.5,0.5-asin(clamp(y,0.0,1.0))*0.31831);
 	vec3 sample_sky=texture(clouds,uv).rgb;
 
-	float cloud=smoothstep(0.51,0.78,0.46*sample_sky.r+0.54*texture(clouds,uv*vec2(3.0,2.95)-vec2(0.0,1.12)).r)*smoothstep(0.003,0.085,y);
+	float cloud=smoothstep(0.455,0.725,0.46*sample_sky.r+0.54*texture(clouds,uv*vec2(3.0,2.95)-vec2(0.0,1.12)).r)*smoothstep(0.003,0.085,y);
 	vec3 air=mix(horizon,top,pow(y,0.48));
 	vec3 beam=vec3(1.0,0.89,0.69);
 	if(weather==1){
@@ -20,7 +20,9 @@ void sky(){
 		beam=vec3(1.0,0.57,0.23);
 		air=mix(air,vec3(1.0,0.70,0.54),cloud*0.58);
 	}else if(weather==0){
-		air=mix(air,vec3(0.95,0.95,0.92),cloud*0.79);
+		vec2 tile=vec2(0.5-abs(fract(uv.x+0.25)-0.5),0.42-0.41*pow(y,0.67));
+		vec3 panorama=texture(delta,tile).rgb;
+		air=mix(air,panorama,smoothstep(0.005,0.115,y)*0.94);
 	}else if(weather==2 || weather==3){
 		air+=cloud*vec3(0.046,0.062,0.085);
 		beam=vec3(0.24,0.31,0.41);

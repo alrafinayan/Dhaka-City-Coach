@@ -17,7 +17,7 @@ func set_detail(value:int):
 const SURFACES := [
 	["asphalt","road",0],["astra","astra",200],["street_walls","street_walls",252],["airport","airport",310],["fronts","dhaka",260],["district","district",284],
 	["crops","crops",0],["boards","west",280],["station","station",190],["fixtures","solid",108],["wayfinding","wayfinding",240],["blocks","concrete",0],["terrain","terrain",0],
-	["facades","walls",0],["pavement","tiles",0],["trees","trees",0],["palms","palm",0],
+	["flats","flats",0],["facades","walls",0],["pavement","tiles",0],["trees","trees",0],["palms","palm",0],
 	["shops","shops",236],["detail","solid",197],["signs","sign",235],
 	["ocean","solid",0],["shade","shadow",191],["leaf_shadow","leaf_shadow",113],["bulbs","light",250],["pools","glow",194]
 ]

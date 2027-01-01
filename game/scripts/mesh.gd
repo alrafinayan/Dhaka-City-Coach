@@ -20,6 +20,9 @@ const TEXTURES := {
 	"concrete":preload("res://art/metro-concrete.png"),
 	"fabric":preload("res://art/bus-seat-fabric-red.png"),
 	"ornaments":preload("res://art/ornaments.png"),
+	"flats":preload("res://art/flats.png"),
+	"liners":preload("res://art/liners.png"),
+	"saloons":preload("res://art/saloons.png"),
 	"district":preload("res://art/district.png"),
 	"dhaka":preload("res://art/dhaka.png"),
 	"delta":preload("res://art/delta.png"),
@@ -35,7 +38,7 @@ const TEXTURES := {
 	"road":preload("res://art/tarmac.png"), "tiles":preload("res://art/paving.png"),
 	"walls":preload("res://art/facade.png"), "shops":preload("res://art/shops.png"),
 	"trees":preload("res://art/leaves.png"), "palm":preload("res://art/fronds.png"),
-	"crops":preload("res://art/crops.png"),"terrain":preload("res://art/grass.png"), "shadow":preload("res://art/contact.png"),
+	"crops":preload("res://art/bengal.png"),"terrain":preload("res://art/grass.png"), "shadow":preload("res://art/contact.png"),
 	"trim":preload("res://art/trim.png"), "sign":preload("res://art/signs.png")
 }
 
@@ -47,17 +50,18 @@ static func material(kind: String) -> Material:
 		var canopy:=ShaderMaterial.new()
 		canopy.shader=preload("res://scripts/canopy.gdshader")
 		canopy.set_shader_parameter("leaves",TEXTURES.trees)
+		canopy.set_shader_parameter("raintree",preload("res://art/rain_tree.png"))
 		materials[kind]=canopy
 		return canopy
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.85
+	m.roughness = 0.3 if kind in ["liners","saloons"] else 0.85
 	if TEXTURES.has(kind):
 		m.albedo_texture=TEXTURES[kind]
 		m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		if kind in ["district","dhaka","road","tiles","walls","sign","station","wayfinding","delta","local","airport","west","coast","cox_home","chapai_home","shops"]:
+		if kind in ["crops","district","dhaka","road","tiles","walls","sign","station","wayfinding","delta","local","airport","west","coast","cox_home","chapai_home","shops"]:
 			m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.texture_repeat=kind in ["road","tiles","walls","shops","terrain","crops"]
 	if kind=="palm":

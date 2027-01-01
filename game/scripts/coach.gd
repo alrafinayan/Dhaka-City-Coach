@@ -1,7 +1,7 @@
 extends Node3D
 
 const Batch = preload("res://scripts/mesh.gd")
-const PAINT := [["006351","ffb32c","cb302f"],["443595","ff5970","61d6e6"],["b93328","ffbf38","143e5b"]]
+const PAINT := [["c4d947","eec779","10352e"],["443595","ff5970","61d6e6"],["b93328","ffbf38","143e5b"]]
 const NAMES := ["Meghchura","Ruposhi Dheu","Rodtori"]
 const DARK := Color("071320")
 const TIRE := Color("17202b")
@@ -16,12 +16,15 @@ var west := false
 var coast := false
 var inbound := false
 const EXPRESS := ["Desh Travels","National Travels","Grameen Travels"]
-const COLORS := [["a31933","ffe3ae","ff9a25"],["163760","fcba3a","ebf4fc"],["007554","f9cf36","f73728"]]
+const COLORS := [["c4d947","ebc879","084c33"],["163760","fcba3a","ebf4fc"],["007554","f9cf36","f73728"]]
 var paint: Node3D
 var needles := []
+var suburb:=-1
 var mirror_side := 0
 var mirror_warmup := 3
 var wheels := []
+var tags := []
+var dents=preload("res://scripts/body_damage.gd").new()
 var glass := []
 var slide := [0.0,0.0]
 var windows := [false,false]
@@ -118,8 +121,8 @@ func _ready():
 		body.beam(Vector3(side*1.22,3.22,-5.11),Vector3(side*1.64,2.98,-5.64),0.085,DARK)
 		var mirror := Batch.new()
 		mirror.rounded(Vector3.ZERO,Vector3(0.31,0.66,0.16),0.066,DARK)
-		mirror.oval(Vector3(0,0,-0.056),Vector3(0.16,0.33,0.106),WHITE,12)
-		mirror.box(Vector3(0,0.04,-0.163),Vector3(0.16,0.042,0.02),AMBER)
+		mirror.oval(Vector3(0,0,-0.056),Vector3(0.16,0.33,0.106),Color("1c282d"),16)
+		mirror.box(Vector3(0,0.04,-0.163),Vector3(0.204,0.023,0.02),AMBER)
 		mirror.box(Vector3(0,0,0.083),Vector3(0.255,0.55,0.025),Color("83adc1"))
 		mirror.box(Vector3(0,-0.13,0.097),Vector3(0.255,0.25,0.018),Color("496070"))
 		var obj := mirror.finish(self)
@@ -171,7 +174,7 @@ func _ready():
 				var a := j*TAU/24
 				var b := (j+1)*TAU/24
 				var rim := Vector3(side*0.196,0,0)
-				bolts.beam(rim+Vector3(0,sin(a),cos(a))*0.34,rim+Vector3(0,sin(b),cos(b))*0.34,0.029,WHITE)
+				bolts.beam(rim+Vector3(0,sin(a),cos(a))*0.34,rim+Vector3(0,sin(b),cos(b))*0.34,0.019,METAL)
 			bolts.oval(Vector3(side*0.213,0,0),Vector3(0.035,0.103,0.103),METAL,12)
 			bolts.finish(tire)
 		# Recessed luggage doors, reflectors and high visibility rear chevrons.
@@ -184,7 +187,7 @@ func _ready():
 			body.box(mark,Vector3(0.023,0.095,0.206),DARK)
 			glow.box(mark+Vector3.RIGHT*side*0.014,Vector3(0.021,0.054,0.151),AMBER)
 			var stripe := Vector3(side*(0.16+j*0.126),1.215,5.39)
-			body.beam(stripe,stripe+Vector3(side*0.071,0.107,0),0.079,WHITE if j%2 else AMBER)
+			body.beam(stripe,stripe+Vector3(side*0.071,0.107,0),0.022,METAL)
 		body.box(Vector3(side*1.12,0.29,3.95),Vector3(0.409,0.41,0.048),TIRE)
 		# Raised rear lamp clusters, trailing strips and stepped running lights.
 		body.box(Vector3(side*1.05,1.17,5.303),Vector3(0.245,1.27,0.081),TIRE)
@@ -195,22 +198,21 @@ func _ready():
 			brake.beam(a+Vector3.BACK*0.05,b+Vector3.BACK*0.05,0.072,Color("ff3926"))
 		body.beam(Vector3(side*1.12,1.46,5.365),Vector3(side*1.12,1.76,5.365),0.082,Color("f92122"))
 		glow.box(Vector3(side*1.12,1.606,5.41),Vector3(0.059,0.251,0.021),Color("ff2620"))
-		glow.beam(Vector3(side*0.38,0.799,-5.408),Vector3(side*1.029,0.758,-5.408),0.036,Color("fff1cc"))
-		glow.beam(Vector3(side*1.029,0.758,-5.408),Vector3(side*1.21,1.115,-5.38),0.036,Color("fff1cc"))
-		var lamp := Vector3(side*0.839,0.968,-5.347)
-		body.oval(lamp,Vector3(0.368,0.151,0.041),TIRE,16)
-		for k in 3:
-			var bulb := lamp+Vector3(side*(k-1)*0.203,0.021*k,-0.042)
-			chrome.oval(bulb,Vector3(0.092,0.088,0.028),METAL,12)
-			body.oval(bulb+Vector3.FORWARD*0.022,Vector3(0.065,0.061,0.02),Color("94b9d2"),12)
-		body.box(Vector3(side*0.891,0.588,-5.358),Vector3(0.36,0.166,0.042),TIRE)
-		chrome.oval(Vector3(side*0.903,0.59,-5.394),Vector3(0.073,0.061,0.018),WHITE)
-		chrome.beam(Vector3(side*0.41,0.859,-5.38),Vector3(side*1.16,1.175,-5.342),0.034,METAL)
-		for j in 2:
-			body.box(Vector3(side*(0.715+0.23*j),0.98,-5.334),Vector3(0.189,0.122,0.04),Color("c7e4e7"))
-		body.beam(Vector3(side*1.193,1.078,-5.351),Vector3(side*1.014,0.824,-5.351),0.054,WHITE)
-		body.box(Vector3(side*0.82,0.82,-5.355),Vector3(0.386,0.042,0.034),Color("efffff"))
-		glow.box(Vector3(side*0.91,0.94,-5.372),Vector3(0.53,0.21,0.04),Color("fff9da"))
+		var socket:=Vector3(side*0.82,0.91,-5.394)
+		body.rounded(socket,Vector3(0.77,0.238,0.088),0.039,DARK)
+		for k in 2:
+			var bulb:=socket+Vector3(side*(k-0.5)*0.222,0.033*k,-0.05)
+			chrome.oval(bulb,Vector3(0.093,0.083,0.022),METAL,12)
+			body.oval(bulb+Vector3.FORWARD*0.014,Vector3(0.077,0.067,0.022),Color("204052"),12)
+			glow.oval(bulb+Vector3.FORWARD*0.033,Vector3(0.057,0.055,0.009),Color("effaff"),10)
+		var drl:=Vector3(side*0.48,0.817,-5.46)
+		var corner:=Vector3(side*1.04,0.792,-5.46)
+		chrome.beam(drl,corner,0.017,Color("d5eeff"))
+		chrome.beam(corner,Vector3(side*1.207,1.18,-5.413),0.017,Color("d5eeff"))
+		glow.beam(drl,corner,0.026,Color("f1faff"))
+		glow.beam(corner,Vector3(side*1.207,1.18,-5.413),0.026,Color("edfaff"))
+		body.box(Vector3(side*0.915,0.554,-5.388),Vector3(0.39,0.138,0.055),DARK)
+		chrome.oval(Vector3(side*0.994,0.556,-5.429),Vector3(0.06,0.055,0.021),METAL)
 		var arm := Batch.new()
 		arm.beam(Vector3.ZERO,Vector3(0,0.666,0),0.016,TIRE)
 		arm.beam(Vector3(0.063,0,0),Vector3(0.029,0.664,0),0.012,TIRE)
@@ -218,12 +220,11 @@ func _ready():
 		var wiper := arm.finish(self)
 		wiper.position=Vector3(side*0.58-0.18,1.845,-5.123)
 		wipers.append(wiper)
-	body.box(Vector3(0,3.18,-5.23),Vector3(2.1,0.46,0.024),DARK)
+	body.box(Vector3(0,3.071,-5.281),Vector3(2.23,0.391,0.024),DARK)
 	body.rounded(Vector3(0,2.485,4.735),Vector3(2.58,1.535,1.155),0.196,DARK)
 	body.box(Vector3(0,2.492,5.319),Vector3(2.3,1.338,0.018),Color("101b21"))
 	glazing.trim(Vector3(0,2.49,5.333),2.28,1.32,Rect2(0,0,1,1))
 	trim.trim(Vector3(0,2.62,5.34),2.02,0.505,Rect2(0.004,0.508,0.49,0.226))
-	trim.trim(Vector3(0,3.13,-5.277),2.09,0.48,Rect2(0.004,0.508,0.49,0.226),PI)
 	# Deep rubber window surround, a small rear washer and coach vents.
 	for side in [-1,1]:
 		body.box(Vector3(1.149*side,2.485,5.338),Vector3(0.039,1.33,0.024),TIRE)
@@ -244,7 +245,7 @@ func _ready():
 	body.rounded(Vector3(0,0.509,0),Vector3(2.614,0.24,10.649),0.236,DARK)
 	body.box(Vector3(0,0.42,5.329),Vector3(1.884,0.06,0.076),METAL)
 	trim.trim(Vector3(0,0.607,5.404),0.737,0.239,Rect2(0.004,0.765,0.3,0.225))
-	trim.trim(Vector3(0,0.52,-5.386),0.655,0.209,Rect2(0.004,0.765,0.3,0.225),PI)
+	trim.trim(Vector3(0,0.52,-5.411),0.655,0.209,Rect2(0.004,0.765,0.3,0.225),PI)
 	tint.box(Vector3(0,2.41,-5.239),Vector3(2.44,1.37,0.015),Color(0.24,0.54,0.68,0.085))
 	# Recessed binnacle and continuous wrap-around crash pad.
 	var pad := Color("22272c")
@@ -338,19 +339,35 @@ func _ready():
 		var left := Vector3(a,1.744+0.069*a*a,-5.393+0.113*a*a)
 		var right := Vector3(b,1.744+0.069*b*b,-5.393+0.113*b*b)
 		var top := Vector3(0,1.152,0.068)
+		var belt_a:=Vector3(a,1.227+0.284*a*a,-5.438+0.073*a*a)
+		var belt_b:=Vector3(b,1.227+0.284*b*b,-5.438+0.073*b*b)
+		body.face(belt_b,belt_a,left,right,Color("09151c"))
+		var chin:=Vector3(0,-0.064,0.004)
+		chrome.face(belt_a,belt_b,belt_b+chin,belt_a+chin,Color("ced9d6"))
+		# Sweep the lower apron around the projector pods and tuck in the splitter.
+		var lip_a:=Vector3(a,0.717+0.04*a*a,-5.419+0.031*a*a)
+		var lip_b:=Vector3(b,0.717+0.04*b*b,-5.419+0.031*b*b)
+		var low_a:=Vector3(a,0.376+0.036*a*a,-5.346+0.076*a*a)
+		var low_b:=Vector3(b,0.376+0.036*b*b,-5.346+0.076*b*b)
+		body.face(belt_b+chin,belt_a+chin,lip_a,lip_b,Color("0b151a"))
+		body.face(lip_b,lip_a,low_a,low_b,Color("232e32"))
+		chrome.beam(low_a,low_b,0.026,METAL)
+		chrome.beam(lip_a,lip_b,0.015,Color("89979c"))
 		glazing.face(right,left,left+top,right+top,WHITE)
 		body.beam(left,right,0.064,DARK)
 		chrome.beam(left-Vector3.UP*0.043,right-Vector3.UP*0.043,0.022,METAL)
 		var bottom := Vector3(a,0.795+0.146*a*a,-5.392+0.036*a*a)
 		chrome.beam(bottom,Vector3(b,0.795+0.146*b*b,-5.392+0.036*b*b),0.033,METAL)
 	for j in 4:
-		chrome.box(Vector3(0,0.92+j*0.066,-5.374),Vector3(0.88-j*0.066,0.025,0.023),METAL)
+		chrome.box(Vector3(0,0.88+j*0.062,-5.444),Vector3(0.88-j*0.066,0.013,0.023),METAL)
 	var film := glazing.finish(self)
 	film.layers=2
 	var glass_mat:=Batch.material("glazing")
 	film.material_override=glass_mat
-	chrome.finish(self,"paint")
-	body.finish(self,"enamel").cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	chrome.finish(self,"paint").set_meta("crumple",true)
+	var shell=body.finish(self,"enamel")
+	shell.set_meta("crumple",true)
+	shell.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	trim.finish(self,"trim")
 	tint.finish(self,"glass")
 	brakes=brake.finish(self,"light")
@@ -362,7 +379,7 @@ func _ready():
 	beam.spot_angle=54
 	beam.spot_attenuation=0.54
 	beam.light_specular=0.25
-	beam.light_color=Color("ffeabc")
+	beam.light_color=Color("e2eeff")
 	add_child(cabin)
 	people(0,0)
 	livery(0)
@@ -377,7 +394,9 @@ func livery(id: int, texture: Texture2D = null):
 		paint.free()
 	paint=Node3D.new()
 	add_child(paint)
+	tags.clear()
 	skin=id
+	front.position=Vector3(0,0.197,-0.141) if id==0 else Vector3.ZERO
 	var idx := id%3
 	var palette: Array=COLORS if west else PAINT
 	var municipal := id in [7,8]
@@ -395,6 +414,35 @@ func livery(id: int, texture: Texture2D = null):
 	var stripe := Color("ffc43c") if id==4 else Color(palette[idx][1])
 	var band := Batch.new()
 	var logos := Batch.new()
+	if id==0:
+		preload("res://scripts/frontage.gd").attach(paint,true)
+		for side in [-1,1]:
+			var axle=wheels[1 if side<0 else 3].duplicate()
+			paint.add_child(axle)
+			axle.position.z=2.01
+			tags.append(axle)
+			band.beam(Vector3(side*1.24,3.23,-5.14),Vector3(side*1.62,3.008,-5.65),0.074,col)
+			band.oval(Vector3(side*1.63,2.74,-5.714),Vector3(0.154,0.332,0.111),col,16)
+	if id in [0,1,2]:
+		band.rounded(Vector3(0,3.48,0),Vector3(2.56,0.201,10.35),0.34,Color("e0e885") if id==0 else col,0.04)
+		if id==0:
+			band.rounded(Vector3(0,1.472,5.31),Vector3(1.879,0.55,0.162),0.071,col)
+			band.box(Vector3(0,1.53,5.401),Vector3(1.59,0.04,0.02),stripe)
+			for k in 3:
+				band.box(Vector3(0,1.32+k*0.051,5.407),Vector3(1.18-k*0.07,0.018,0.012),DARK)
+		band.rounded(Vector3(0,3.41,5.12),Vector3(2.57,0.142,0.6),0.14,DARK)
+		band.box(Vector3(0,3.389,5.431),Vector3(1.39,0.04,0.024),Color("c32c2a"))
+		for side in [-1,1]:
+			var edge:float=side*1.335
+			band.box(Vector3(edge,3.177,0.49),Vector3(0.015,0.115,9.22),DARK)
+			band.box(Vector3(edge,1.73,0.46),Vector3(0.025,0.054,9.24),METAL)
+			band.beam(Vector3(side*0.33,0.569,5.396),Vector3(side*0.939,0.876,5.396),0.072,stripe)
+			band.beam(Vector3(side*0.939,0.876,5.396),Vector3(side*1.236,1.94,5.295),0.065,col)
+			var base:=Vector3(side*1.347,1.285,2.11)
+			for i in 3:
+				var u:=base+Vector3(0,i*0.15,0.38*i)
+				var v:=u+Vector3(0,0.396,1.51)
+				band.face(u,v,v+Vector3.BACK*0.42,u+Vector3.BACK*0.58,stripe if i==1 else DARK)
 	band.rounded(Vector3(0,1.003,0),Vector3(2.613,0.817,10.624),0.238,col)
 	for side in [-1,1]:
 		band.box(Vector3(1.291*side,1.545,0),Vector3(0.032,0.28,10.179),col)
@@ -455,9 +503,15 @@ func livery(id: int, texture: Texture2D = null):
 			mat.albedo_texture=texture
 			mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 			mesh.material_override=mat
+		elif id==0:
+			var anchor:=Vector3(side*1.348,1.04,-2.63)
+			var far:=Vector3(side*1.348,1.48,2.55)
+			band.face(anchor,far,far+Vector3.UP*0.15,anchor+Vector3.UP*0.48,Color("47612b"))
+			band.face(anchor,far,far-Vector3.UP*0.043,anchor-Vector3.UP*0.085,stripe)
 		else:
 			logos.board(Vector3(side*1.346,1.25,0),4.36 if west else 3.45,0.87,idx,side*PI/2)
 	for z in [-5.312,5.325]:
+		if id==0 or (z<0 and id in [1,2]):continue
 		band.box(Vector3(0,1.452,z),Vector3(2.175,0.476,0.038),col)
 		band.box(Vector3(0,1.686,z),Vector3(2.114,0.046,0.045),stripe)
 		if urban:
@@ -468,23 +522,30 @@ func livery(id: int, texture: Texture2D = null):
 		elif river:
 			art.trim(Vector3(0,1.437,z*1.009),1.89,0.444,Rect2(0.262,idx*0.5+0.002,0.476,0.496),0.0 if z>0 else PI)
 		else: logos.board(Vector3(0,1.437,z*1.008),1.72,0.41,idx,0.0 if z>0 else PI)
-	if not west:
+	if suburb>=0:
+		var board:=Batch.new()
+		var sign_script=preload("res://scripts/station.gd")
+		sign_script.sign_face(board,Vector3(0,2.62,5.366),2.09,suburb)
+		sign_script.sign_face(board,Vector3(0,3.115,-5.46 if id==0 else -5.366),1.31,suburb,PI)
+		board.finish(paint,"wayfinding")
+	elif not west:
 		logos.board(Vector3(0,2.62,5.366),2.09,0.535,3)
-		logos.board(Vector3(0,3.13,-5.352),2.12,0.51,3,PI)
+		logos.board(Vector3(0,3.115,-5.458 if id==0 else -5.366),1.31 if id==0 else 1.86,0.208 if id==0 else 0.37,3,PI)
 	if west:
 		logos.board(Vector3(0,2.62,5.366),2.09,0.535,3)
-		logos.board(Vector3(0,3.13,-5.352),2.12,0.51,3,PI)
+		logos.board(Vector3(0,3.115,-5.458 if id==0 else -5.366),1.31 if id==0 else 1.86,0.208 if id==0 else 0.37,3,PI)
 		for side in [-1,1]:
 			for i in 5:
 				band.box(Vector3(1.344*side,3.24,i*1.92-3.7),Vector3(0.02,0.041,0.163),AMBER)
-	if not west and skin in [0,1,2,4]:
+	if not west and skin in [1,2,4]:
 		var sash:=Batch.new()
 		for side in [-1,1]:
 			sash.board(Vector3(1.369*side,1.236,0),6.51,0.676,10+mini(3,skin),side*PI/2)
 		sash.finish(paint,"astra")
 	if urban: art.finish(paint,"district")
 	if river: art.finish(paint,"local" if municipal else "delta")
-	band.finish(paint,"paint")
+	band.finish(paint,"paint").set_meta("crumple",true)
+	dents.refresh(self)
 	logos.finish(paint,("cox_home" if coast else "chapai_home") if inbound else "coast" if coast else "west" if west else "sign")
 
 var distance_scale := 1.0
@@ -503,6 +564,7 @@ func tick(dt: float, speed: float, turn: float, braking: bool):
 		wipers[i].rotation.z=lerpf(-1.18,0.37,(1-cos(phase))*0.5)
 		mirrors[i].rotation.y=(1 if i==0 else -1)*0.43+turn*0.07
 		blinkers[i].visible=fmod(clock,0.84)<0.42 and signal_mode in [i+1,3]
+	for tag in tags: tag.rotation.x=wheels[1].rotation.x
 	for wheel in wheels:
 		wheel.rotation.x=wrapf(wheel.rotation.x-speed*distance_scale*dt/0.55,-PI,PI)
 		if wheel.position.z<0:
@@ -516,8 +578,8 @@ func tick(dt: float, speed: float, turn: float, braking: bool):
 	beam.visible=lamps>0
 	beam.spot_range=69 if lamps==2 else 38
 	beam.spot_angle=29 if lamps==2 else 39
-	beam.rotation.x=-0.085 if lamps==2 else -0.17
-	beam.light_energy=11 if lamps==2 else 6
+	beam.rotation.x=-0.095 if lamps==2 else -0.136
+	beam.light_energy=13 if lamps==2 else 8
 	bounce=move_toward(bounce,0,dt*1.7)
 
 

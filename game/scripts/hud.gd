@@ -137,7 +137,7 @@ func prompt():
 		elif not game.bus.door_open:
 			text="Open the passenger door"
 			if game.tickets.available(game):
-				text="Tickets or open door for auto boarding"
+				text="Auto boarding   /   Fare collected on entry"
 				button("Tickets",Rect2(ws.x/2-120,226,240,62),"Ticket counter",true)
 		else:
 			text="Boarding     %d%%"%roundi(game.progress*100)
@@ -162,7 +162,14 @@ func prompt():
 		if game.toll.payable(game):
 			text="Jamuna Bridge   /   Company covers any shortfall"
 			button("Toll",Rect2(ws.x/2-125,223,250,64),"Pay  %d Tk"%game.toll.PRICE,true)
-	if game.route.west:
+	if game.roadside.activity=="Repair":
+		text="Repairing body and glass   /   %d s"%ceili(game.roadside.time_left)
+	elif game.route.garage_distance(game.s)<9:
+		if game.roadside.in_garage(game):
+			if game.damage>0: button("Repair",Rect2(ws.x/2-140,225,280,60),"Repair   /   %d Tk"%game.roadside.price(game),true)
+			if game.timeout<=0: text="Garage   /   Damage %d%%   /   Balance %d Tk"%[game.damage,game.fare]
+		else: text="Garage   /   Stop between yellow lines"
+	elif game.route.west:
 		var rest=game.roadside
 		var i: int=game.route.next_service(game.s)
 		var remaining: float=game.route.plazas[i]-game.s if i>=0 else INF
@@ -180,6 +187,10 @@ func prompt():
 			if rest.fuel<179.9: button("Diesel",Rect2(ws.x/2+6,225,186,60),"Fill tank   4s",true)
 		elif remaining<350 and remaining> -26:
 			text="Hotel + Pump   /   %d m   /   Pull left"%roundi(remaining) if remaining>26 else "Stop in the bay on the left"
+	if game.damage>0 and game.roadside.activity=="" and game.route.garage_distance(game.s)>=9:
+		for at in game.route.plazas:
+			var ahead:float=at-(32 if game.route.west else 0)-game.s
+			if ahead>0 and ahead<420: text="Garage   /   %d m   /   Pull left"%roundi(ahead)
 	if game.aid.warning and not game.bus.door_open and not game.toll.payable(game) and not game.camera.rear and d>11:
 		if game.aid.urgent or (not text and not game.controls.brake):
 			text=("Brake   /   " if game.aid.urgent else "")+game.aid.warning
@@ -262,7 +273,7 @@ func settings():
 		for i in 5:
 			var row:=p+Vector2(65,224+i*37)
 			var tint:=LIME if i==4 else SNOW
-			txt(row,["Earnings including bonuses","Diesel   /   Toll","Fines   /   Collisions","Stop bonus included   •   Best streak ×%d"%game.best_streak,"Take-home pay"][i],19,tint)
+			txt(row,["Earnings including bonuses","Diesel   /   Toll","Fines   /   Crashes + repairs","Stop bonus included   •   Best streak ×%d"%game.best_streak,"Take-home pay"][i],19,tint)
 			txt(row+Vector2(635,0),["%d"%[game.fare+costs],"−%d   /   −%d"%[trip.fuel,trip.toll],"−%d   /   −%d"%[trip.fines,trip.impacts],"%d"%game.stop_bonus,"%d"%game.fare][i]+" Tk",19,tint,2)
 		if game.route.west:
 			button("Restart",Rect2(p+Vector2(48,412),Vector2(320,68)),"Drive again")

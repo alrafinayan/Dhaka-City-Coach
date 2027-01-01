@@ -96,7 +96,24 @@ func tracks(c,a:Vector3,b:Vector3,flush:bool):
 	c.blocks.box(Vector3(0,-0.32,0),Vector3(4.5,0.42,length+0.12),Color("796c59"))
 	var count:=ceili(length/0.82)
 	if not flush:
+		c.crops.frame=frame
+		for side in [-1,1]:
+			var edge:=Vector3(side*2.22,-0.094,-length*0.5)
+			var toe:=edge+Vector3(0.8*side,-0.53,0)
+			var run:=Vector3.BACK*length
+			c.crops.face(edge,toe,toe+run,edge+run,Color("85847b"),Rect2(0.51,0.508,0.09,0.48))
+		var step:=length/5
+		for n in 5:
+			var z:=step*n-length/2
+			var a0:=Vector3(-2.26,-0.098,z)
+			var a1:=Vector3(2.26,-0.098,z)
+			var delta:=Vector3.BACK*step
+			c.crops.face(a0+delta,a1+delta,a1,a0,Color("bcb4aa"),Rect2(0.506,0.507,0.487,0.485))
+		c.crops.frame=Transform3D.IDENTITY
 		for k in count:
+			var pos:=length*((k+0.5)/count-0.5)
+			for side in [-1,1]:
+				c.detail.box(Vector3(side*0.84,0.007,pos),Vector3(0.38,0.05,0.18),Color("513d33"))
 			c.detail.box(Vector3(0,-0.064,length*((k+0.5)/count-0.5)),Vector3(2.65,0.13,0.24),Color("9d9588"))
 	else:
 		c.blocks.box(Vector3(0,0.012,0),Vector3(4.48,0.063,length+0.02),Color("675f59"))
@@ -111,6 +128,22 @@ func crossing(c,site:Dictionary):
 	var r=c.route
 	var axis:=direction(r,site)
 	var p:Vector3=r.center(site.s)
+	# Crown the ballast bed and line the rail reserve beyond the gates.
+	var verge:=axis.cross(Vector3.UP)
+	for batch in [c.trees,c.blocks,c.detail,c.shade]: batch.frame=Transform3D.IDENTITY
+	for side in [-1,1]:
+		for j in 14:
+			var centre:Vector3=p+axis*side*(39+13*j)
+			for k in [-1,1]:
+				var root:Vector3=centre+verge*k*(14+4*sin(j+side))
+				root.y=-0.62
+				c.rain_tree(root,9.2+2*sin(j*1.21),14.0,j+k*2.63)
+				c.leaf_card(centre+verge*k*6.2,11.0,2.1,Color("859647"))
+			if j%3==0:
+				var foot:=centre+verge*5.6
+				c.blocks.beam(foot-Vector3.UP,foot+Vector3.UP*6.75,0.16,Color("958f82"))
+				c.blocks.beam(foot+Vector3.UP*6.4-verge,foot+Vector3.UP*6.4+verge,0.11,c.INK)
+				if j<12: c.detail.beam(foot+Vector3.UP*6.42,foot+Vector3.UP*6.42+axis*side*39,0.039,c.INK)
 	for i in range(-16,16):
 		tracks(c,p+axis*i*20,p+axis*(i+1)*20,i in [-1,0])
 	for side in [-1,1]:

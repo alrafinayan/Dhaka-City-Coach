@@ -40,6 +40,7 @@ var clean_metres := 0.0
 var contact := false
 var clearance := INF
 var damage := 0
+var parked_time:=0.0
 var passengers := 0
 var served := 0
 var streak := 0
@@ -78,6 +79,7 @@ var hud_elapsed := 0.0
 const Network=preload("res://scripts/network.gd")
 var free_drive:=false
 var driver_selected:=false
+@onready var account=get_node("/root/Accounts")
 
 func _ready():
 	driver_selected=Engine.has_meta("driver_slot")
@@ -86,6 +88,10 @@ func _ready():
 	if driver_selected:
 		checkpoint.enabled=true
 		checkpoint.prefix=Network.prefix(Engine.get_meta("driver_slot"),free_drive)
+		if account.signed_in():
+			checkpoint.cloud=account
+			checkpoint.mode="free" if free_drive else "service"
+			checkpoint.prefix=account.prefix(free_drive)
 		Engine.set_meta("departure",-1)
 	session.begin()
 	if session.enabled:
@@ -104,7 +110,7 @@ func _ready():
 	add_child(bus)
 	if session.last!="boot": load_skin(skin_file(),true)
 	# A startup failure must not force an endless loop loading the same location.
-	var restored := session.last!="boot" and checkpoint.restore(self)
+	var restored:bool = (session.last!="boot" or account.signed_in()) and checkpoint.restore(self)
 	if checkpoint.enabled and not restored:
 		checkpoint.hold=true
 		# Recovery bypasses deserialisation but must still supersede older slots.
@@ -227,6 +233,7 @@ func set_weather(idx: int):
 	bus.lamps=1 if idx!=0 else 0
 
 func skin_file()->String:
+	if account.signed_in():return account.prefix(false)+"skin.png"
 	var slot:int=Engine.get_meta("driver_slot",0)
 	return "user://coach.png" if slot==0 else "user://coach_%d.png"%slot
 
@@ -284,6 +291,7 @@ func switch_map(west: bool, coast := false, inbound := false, city := "dhaka", d
 	traffic.route=route
 	if optics.is_node_ready(): optics.settings(self)
 	sound.west=west
+	bus.suburb=69 if city=='savar-back' else 73 if city=='savar' else -1
 	bus.west=west
 	bus.livery(bus.skin,custom if bus.skin==3 else null)
 
@@ -293,6 +301,7 @@ func depart(west: bool, start: float, coast := false, inbound := false, city := 
 	roadside=preload("res://scripts/roadside.gd").new()
 	s=start
 	toll.reset(free_drive or west and start>toll.LINE)
+	parked_time=0
 	tickets=preload("res://scripts/tickets.gd").new()
 	patrol=preload("res://scripts/patrol.gd").new()
 	bus.signal_mode=0
@@ -301,6 +310,7 @@ func depart(west: bool, start: float, coast := false, inbound := false, city := 
 	fare=0
 	clean_metres=0
 	damage=0
+	bus.dents.restore(bus,[])
 	passengers=0
 	served=0
 	streak=0
@@ -375,7 +385,7 @@ func action(key: String):
 				previous_view=camera.view
 				camera.change(7)
 				notify_driver("Cinema   /   Tap End film to return")
-		"Hotel","Diesel","Reserve":
+		"Repair","Hotel","Diesel","Reserve":
 			roadside.start(self,key)
 		"CoastRest","WestRest":
 			depart(true,1440 if key=="CoastRest" else 1740,key=="CoastRest")
@@ -559,6 +569,7 @@ func crash(strength: float,side := 0.0,along := 5.2,divider := false):
 	penalty_delay=1.45
 	var cost := mini(fare,20+roundi(4*strength))
 	damage=mini(100,damage+ceili(strength*1.7))
+	bus.dents.impact(bus,strength,side,along)
 	missions.fault()
 	patrol.impact(self,strength,side)
 	if strength>=patrol.HEAVY_IMPACT: sound.voices.Crunch.play()
@@ -702,7 +713,7 @@ func drive(dt: float):
 	if x<left or x>right-1.36:
 		x=clampf(x,left,right-1.36)
 		yaw=0
-	if not free_drive and not contact and penalty_delay<=0 and not complete:
+	if not contact and penalty_delay<=0 and not complete:
 		clean_metres+=maxf(0,s-old)
 		if clean_metres>=1000:
 			clean_metres-=1000
@@ -734,6 +745,11 @@ func drive(dt: float):
 
 func service(dt: float):
 	var stop: Dictionary=route.stops[next]
+	if absf(s-stop.s)<11 and absf(speed)<0.08 and x<route.lane(s,0)+1.3 and not bus.door_open and roadside.time_left<=0 and not tickets.opened:
+		parked_time+=dt
+		if parked_time>=1.5 and traffic.boarding_clear(stop.s,s+4.45,x-1.35):
+			action("Door")
+	else: parked_time=0
 	if s>stop.s+14:
 		tickets.pending=false
 		if next==route.stops.size()-1:
@@ -772,7 +788,7 @@ func service(dt: float):
 			if manual:
 				notify_driver("%d tickets   /   +%d Tk   /   Bonus %d Tk   /   Close door"%[on,earned,bonus],4)
 			elif bonus>0:
-				notify_driver("Perfect stop ×%d   •   +%d Tk bonus   •   Close door"%[streak,bonus],4)
+				notify_driver("%d on  /  +%d Tk fare  /  +%d Tk bonus  /  Close door"%[on,earned,bonus],4)
 			else:
 				notify_driver("+%d Tk    /    %d on    %d off    /    Close door"%[earned,on,off],4)
 			progress=0

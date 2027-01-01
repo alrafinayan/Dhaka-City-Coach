@@ -24,13 +24,13 @@ void fragment(){
 	vec3 sky=urban_light(normalize(ray+vec3(0.0,bend,0.0)),finish*4.7);
 	float clearcoat=smoothstep(0.09,0.28,max(col.r,max(col.g,col.b)))*(1.0-dust)*smoothstep(0.28,0.68,local.y);
 	float waist=0.81+0.19*smoothstep(0.19,1.1,local.y);
-	vec3 enamel=mix(col,vec3(0.29,0.245,0.19),dust*0.37)*(0.76+0.24*detail.a);
+	vec3 enamel=mix(col,vec3(0.29,0.245,0.19),dust*0.37)*(0.67+0.33*detail.a);
 	float scuff=smoothstep(0.68,0.85,detail.b)*(1.0-pane)*(1.0-smoothstep(4.0,19.0,-VERTEX.z));
 	enamel=mix(enamel,vec3(0.53,0.49,0.44),0.28*scuff);
 	finish+=0.13*scuff;
-	enamel*=waist*(1.0-pane*0.22);
+	enamel*=mix(0.71,1.02,smoothstep(0.39,1.4,local.y))*waist*(1.0-pane*0.22);
 	ALBEDO=enamel;
-	EMISSION=sky*(0.026+clearcoat*0.044+0.19*edge+0.17*pane+0.18*chrome)*smoothstep(0.08,0.65,local.y);
+	EMISSION=sky*(0.028+clearcoat*0.106+0.24*edge+0.31*pane+0.18*chrome)*smoothstep(0.08,0.65,local.y);
 	ROUGHNESS=mix(0.75,finish*(wet?0.77:1.0),max(clearcoat,max(pane,chrome)));
 	SPECULAR=0.55;
 	METALLIC=0.15*clearcoat+0.56*chrome;

@@ -113,15 +113,15 @@ func cockpit(h,g):
 	var scale := Vector2(w/1280,y/720)
 	h.draw_texture_rect(FRAME,Rect2(Vector2.ZERO,h.ws),false,Color(["ffffff","ffdeb9","888ea6","d2dfeb","c7d1df"][g.weather.mode]))
 	h.draw_set_transform(Vector2.ZERO,0,scale)
-	Cab.dial(h,Vector2(553,579),absf(g.speed)*0.018)
-	Cab.dial(h,Vector2(725,579),g.ride.rpm/3000.0)
-	h.txt(Vector2(640,574),"%03d"%roundi(absf(g.speed)*3.6),22,MINT,1)
-	h.txt(Vector2(640,595),"KM/H",12,h.MUTED,1)
+	Cab.dial(h,Vector2(524,546),absf(g.speed)*0.018)
+	Cab.dial(h,Vector2(756,546),g.ride.rpm/3000.0)
+	h.txt(Vector2(640,569),"%03d"%roundi(absf(g.speed)*3.6),22,MINT,1)
+	h.txt(Vector2(640,588),"KM/H",12,h.MUTED,1)
 	h.draw_set_transform(Vector2.ZERO)
-	var hub := Vector2(x,y-71)
+	var hub := Vector2(x,y-46)
 	var rot: float=g.controls.turn*g.controls.LOCK
-	h.draw_set_transform(hub,rot,Vector2.ONE*1.115)
-	h.draw_texture_rect(Cab.RIM,Rect2(-160,-160,320,320),false)
+	h.draw_set_transform(hub,rot,Vector2.ONE*1.05)
+	h.draw_texture_rect(preload("res://art/tour_wheel.svg"),Rect2(-160,-160,320,320),false)
 	h.draw_set_transform(Vector2.ZERO)
 	g.controls.cab_pos=hub
 	if not h.video_mode:
@@ -130,7 +130,7 @@ func cockpit(h,g):
 	if g.camera.hands:
 		for side in [-1,1]:
 			var a: float=side*1.22+g.controls.turn*0.77
-			var grip:=hub+Vector2(sin(a),-cos(a))*154
+			var grip:=hub+Vector2(sin(a),-cos(a))*149
 			var elbow:=Vector2(x+side*257,y+68)
 			var wrist:=grip.lerp(elbow,0.39)
 			h.draw_line(elbow,wrist,Color("1f313e"),60,true)

@@ -185,7 +185,17 @@ func landscape(c,i:int):
 			c.blocks.beam(top-f.basis.x*extent,top+f.basis.x*extent,1.35,CEMENT,0.58)
 			for k in [-1,1]:
 				var post:Vector3=top+f.basis.x*extent*k*0.59
-				c.blocks.beam(post,Vector3(post.x,-0.5,post.z),1.13,Color("9b9c91"))
+				var ground:=Vector3(post.x,-0.5,post.z)
+				var concrete:=Color("a19e94")
+				var neck:=ground.lerp(post,0.48)
+				c.blocks.taper(ground,neck,Vector2(1.02,0.91),Vector2(0.82,0.76),concrete)
+				for sign_x in [-1,1]:
+					var tip:Vector3=post+f.basis.x*sign_x*extent*0.32
+					var bend:=neck.lerp(tip,0.45)-Vector3.UP*0.48
+					c.blocks.beam(neck,bend,1.38,concrete,1.16)
+					c.blocks.beam(bend,tip,1.24,concrete,1.12)
+					c.blocks.beam(tip-f.basis.x*0.83,tip+f.basis.x*0.83,1.46,CEMENT,0.47)
+				c.blocks.box(ground+Vector3.UP*0.6,Vector3(2.56,1.24,2.56),concrete)
 		c.shade.patch(Vector3(top.x,-0.35,top.z),Vector2(36,32),0.71)
 
 func advance(c):

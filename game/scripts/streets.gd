@@ -2,7 +2,7 @@ extends RefCounted
 const Batch=preload("res://scripts/mesh.gd")
 const Astra=preload("res://scripts/astra.gd")
 const TYPES:=["tower","grove","lamp","kerb","banner","parked","store","shaft","apartments","heritage","parking","cones","shutter"]
-const MATERIAL:=["verandas","trees","fixture","concrete","dhaka","paint","store","shaft","solid","solid","paint","solid","shutter"]
+const MATERIAL:=["verandas","trees","fixture","concrete","dhaka","paint","store","shaft","verandas","verandas","paint","solid","shutter"]
 const DIST:=[345,276,285,285,208,195,224,164,220,220,112,92,135]
 static var prototypes:={}
 var groups:={}

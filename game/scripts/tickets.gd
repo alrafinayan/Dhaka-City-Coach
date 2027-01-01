@@ -71,7 +71,8 @@ func settle(g,off: int) -> Vector2i:
 		booked[str(dest)]=int(booked.get(str(dest),0))+count
 		return Vector2i(count,count*price(g))
 	var riders := mini(42-g.passengers+off,5+(g.next*7)%9)
-	return Vector2i(riders,riders*(680 if g.route.west else int(g.route.stops[g.next].fare)))
+	var unit:=680 if g.route.west else maxi(15,int(g.route.stops[g.next].get("fare",15)))
+	return Vector2i(riders,riders*unit)
 
 func draw(h,g):
 	var p := Vector2(h.ws.x-496,(h.ws.y-592)/2)

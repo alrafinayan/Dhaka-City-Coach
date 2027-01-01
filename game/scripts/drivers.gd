@@ -9,6 +9,18 @@ var field:=LineEdit.new()
 var choose:=false
 var warning:=""
 var busy:=false
+var guest:=false
+var email:=LineEdit.new()
+var password:=LineEdit.new()
+@onready var account=get_node("/root/Accounts")
+
+func refresh_login():
+	if account.signed_in():
+		choose=true
+		guest=false
+		email.clear()
+		password.clear()
+	queue_redraw()
 
 func _ready():
 	get_tree().quit_on_go_back=true
@@ -27,6 +39,21 @@ func _ready():
 	field.text_submitted.connect(func(_value): field.release_focus())
 	add_child(field)
 	select(slot)
+	guest=Engine.get_meta("guest",false)
+	account.changed.connect(refresh_login)
+	for entry in [email,password]:
+		add_child(entry)
+		entry.size=Vector2(596,60)
+		entry.add_theme_font_size_override("font_size",23)
+		entry.max_length=254
+		entry.virtual_keyboard_type=LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS if entry==email else LineEdit.KEYBOARD_TYPE_PASSWORD
+	email.placeholder_text="Email address"
+	password.placeholder_text="Password"
+	password.secret=true
+	password.context_menu_enabled=false
+	email.text_submitted.connect(func(_s):password.grab_focus())
+	password.text_submitted.connect(func(_s):handle("Login"))
+	refresh_login()
 
 func select(i:int):
 	slot=i
@@ -45,13 +72,39 @@ func _draw():
 	panel(Rect2(p,Vector2(1020,628)),Color("0e2434"),28,LINE)
 	draw_texture_rect(preload("res://art/icon.png"),Rect2(p+Vector2(34,23),Vector2(74,74)),false)
 	txt(p+Vector2(126,53),"DHAKA    /    CITY COACH",17,LIME)
+	var login:bool=not account.signed_in() and not guest
+	email.visible=login
+	password.visible=login
+	field.visible=guest and not choose
+	if login:
+		txt(p+Vector2(125,87),"Driver account",30)
+		email.position=p+Vector2(212,148)
+		password.position=p+Vector2(212,224)
+		txt(p+Vector2(510,324),account.message if account.message else "Use 8 or more characters for a new password.",17,GOLD if account.message else MUTED,1)
+		if not account.busy:
+			button("Login",Rect2(p+Vector2(212,352),Vector2(288,65)),"Sign in",true)
+			button("Create",Rect2(p+Vector2(520,352),Vector2(288,65)),"Create account")
+			button("Guest",Rect2(p+Vector2(212,493),Vector2(596,58)),"Play offline   /   Previous local profiles")
+		txt(p+Vector2(510,459),"Online trips sync across phones. Offline profiles stay on this device.",17,MUTED,1)
+		txt(p+Vector2(510,588),"Passwords are never saved on this phone. Sign in again after closing the game.",16,MUTED,1)
+		return
+	if account.signed_in() and account.conflict:
+		txt(p+Vector2(125,87),"Choose a save",30)
+		txt(p+Vector2(510,235),"A second device changed your trip. The selected copy replaces the other.",20,GOLD,1)
+		button("Cloud",Rect2(p+Vector2(170,309),Vector2(320,70)),"Keep cloud saves",true)
+		button("Local",Rect2(p+Vector2(530,309),Vector2(320,70)),"Keep this phone’s saves")
+		txt(p+Vector2(510,458),account.message,17,MUTED,1)
+		return
 	txt(p+Vector2(125,87),"Departure board" if choose else "Who’s driving?",30)
-	field.visible=not choose
+
 	if busy:
 		txt(ws*0.5,"Preparing your coach…",30,LIME,1)
 		return
 	if choose:
-		button("Back",Rect2(p+Vector2(754,32),Vector2(230,60)),"Change driver")
+		if account.signed_in():
+			txt(p+Vector2(720,70),account.address.left(22)+"    •    "+account.status(),16,LIME,2)
+			button("Logout",Rect2(p+Vector2(754,32),Vector2(230,60)),"Syncing…" if account.busy else "Sign out")
+		else:button("Back",Rect2(p+Vector2(754,32),Vector2(230,60)),"Change driver")
 		button("Service",Rect2(p+Vector2(36,118),Vector2(459,56)),"Passenger service",not free_drive)
 		button("Free",Rect2(p+Vector2(510,118),Vector2(474,56)),"Free Drive",free_drive)
 		txt(p+Vector2(38,201),"No boarding or toll stops. Switch roads from Pause." if free_drive else "Board passengers at the green stop and collect fares.",17,MUTED)
@@ -61,6 +114,7 @@ func _draw():
 		txt(p+Vector2(38,584),"New departure replaces this mode’s trip.",16,GOLD)
 		button("Resume",Rect2(p+Vector2(510,559),Vector2(460,50)),"Continue / Start at Uttara",true)
 	else:
+		button("Online",Rect2(p+Vector2(742,30),Vector2(240,62)),"Sign in online")
 		txt(p+Vector2(40,154),"LOCAL PROFILES    /    SEPARATE SAVES",16,MUTED)
 		for i in 6:
 			var pos:=p+Vector2(38+302*(i%2),184+112*floori(i/2.0))
@@ -76,6 +130,32 @@ func _draw():
 
 func handle(id:String):
 	if busy:return
+	if id in ["Login","Create"]:
+		var secret:=password.text
+		password.clear()
+		password.release_focus()
+		account.authenticate(email.text.strip_edges(),secret,id=="Create")
+		return
+	if id=="Logout":
+		if account.busy:return
+		choose=false
+		guest=false
+		Engine.set_meta("guest",false)
+		Engine.remove_meta("driver_slot")
+		Engine.set_meta("free_drive",false)
+		account.logout()
+		return
+	if id in ["Local","Cloud"]:
+		account.resolve(id=="Local")
+		return
+	if id in ["Guest","Online"]:
+		guest=id=="Guest"
+		choose=false
+		password.clear()
+		email.clear()
+		Engine.set_meta("guest",guest)
+		queue_redraw()
+		return
 	if id.begins_with("Slot"): select(int(id.substr(4)))
 	elif id=="Enter":
 		var title:=field.text.strip_edges()

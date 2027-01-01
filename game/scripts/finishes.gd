@@ -3,7 +3,7 @@ const SKY=preload("res://art/sky.png")
 const DAY=preload("res://art/urban_street_01_1k.hdr")
 const NIGHT=preload("res://art/shanghai_bund_1k.hdr")
 const PATINA=preload("res://art/patina.png")
-const TYPES:=["fixture","light","shutter","rubber","verandas","astra","street_walls","shaft","avenue","store","road","walls","dhaka","district","shops","sign","concrete","paint","enamel","glazing"]
+const TYPES:=["fixture","light","shutter","rubber","verandas","astra","street_walls","shaft","avenue","store","road","walls","dhaka","flats","district","shops","sign","concrete","paint","enamel","glazing"]
 static var cache:={}
 static var economy:=0
 static var tier:=1
@@ -19,6 +19,7 @@ static func configure(m: ShaderMaterial,kind:String):
 		m.set_shader_parameter("morning",mode==0)
 		m.set_shader_parameter("samples",2 if economy>0 else 7 if tier==2 else 4)
 		return
+	if kind=="glazing":m.set_shader_parameter("branches",preload("res://art/rain_tree.png"))
 	if kind in ["enamel","paint","glazing","road"]:
 		bind_probe(m,mode)
 	if kind in ["enamel","paint","glazing","rubber"]:
@@ -32,6 +33,7 @@ static func configure(m: ShaderMaterial,kind:String):
 		m.set_shader_parameter("evening",[0.0,0.48,1.0,0.96,0.33][mode])
 
 static func bind_probe(m:ShaderMaterial,id:int):
+	m.set_shader_parameter("delta",preload("res://art/delta_sky.png"))
 	var night:=id in [2,3]
 	m.set_shader_parameter("radiance_map",NIGHT if night else DAY)
 	m.set_shader_parameter("after_dark",night)
@@ -63,7 +65,7 @@ static func get_surface(kind:String,texture:Texture2D=null) -> ShaderMaterial:
 			mat.set_shader_parameter("signage",kind in ["astra","shops","sign","store"])
 			mat.set_shader_parameter("concrete",kind=="concrete")
 			mat.set_shader_parameter("shutter",kind=="shutter")
-	if kind in ["shutter","road","concrete","walls","verandas","avenue","district","street_walls","shops","sign","dhaka","astra","store"]:
+	if kind in ["shutter","road","concrete","walls","verandas","avenue","flats","district","street_walls","shops","sign","dhaka","astra","store"]:
 		mat.set_shader_parameter("patina",PATINA)
 	if texture: mat.set_shader_parameter("albedo_tex",texture)
 	configure(mat,kind)

@@ -15,6 +15,8 @@ grep -q 'Checkpoint and memory warning tests passed' "$log"
 timeout 150 godot --headless --script ../tests/west.gd 2>&1 | tee "$log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 grep -q 'HIGHWAY PASSED' "$log"
+timeout 120 godot --headless --script ../tests/garage.gd 2>&1 | tee "$log"
+grep -q "GARAGE PASSED" "$log"
 timeout 60 godot --headless --script ../tests/ride.gd 2>&1 | tee "$log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 grep -q 'RIDE PASSED' "$log"
@@ -91,3 +93,6 @@ grep -q 'RADIO PASSED' "$log"
 timeout 150 godot --headless --script ../tests/network.gd 2>&1 | tee "$log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 grep -q 'DRIVER NETWORK PASSED' "$log"
+timeout 30 godot --headless --script ../tests/accounts.gd 2>&1 | tee "$log"
+if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
+grep -q 'ACCOUNT SYNC PASSED' "$log"

@@ -74,6 +74,8 @@ func run():
 	assert(is_equal_approx(wheel.turn,1.0) and wheel.wheel_delta>TAU)
 	wheel.held.clear()
 	for i in 30: wheel.tick(0.025)
+	assert(is_equal_approx(wheel.turn,1.0))
+	wheel.reset()
 	assert(wheel.turn==0)
 	game.depart(true,143000)
 	game.clean_metres=999.9

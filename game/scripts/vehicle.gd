@@ -81,6 +81,10 @@ func build(type: int, variant: int):
 	if local: tint=Color(["ad2d29","1d775b","ffedbd","387d95"][(variant+kind-1)%4])
 	if kind==6: tint=Color(["dc8215","e5a133","e3ad31","cc7521"][variant-1])
 	if kind==0 and not local: tint=Color("f3e7c9") if variant==3 else Color("263848")
+	if service==0 and kind in [0,1,2,5,7]:
+		preload("res://scripts/traffic_panels.gd").attach(self,local,deck)
+		if bus and not deck: tint=Color("14654c") if local else Color("efe0cc")
+		if not bus: tint=Color("444856") if kind==2 else Color("b9b9bb") if variant%2 else Color("d6d6d0")
 	if service==2:
 		m.rounded(Vector3(0,0.71,0),Vector3(width,0.89,length),0.16,tint)
 		m.rounded(Vector3(0,1.58,0.17),Vector3(width,1.45,length-0.34),0.16,tint)
@@ -122,6 +126,12 @@ func build(type: int, variant: int):
 					d.box(Vector3(0,3.72,side*(l+0.04)),Vector3(0.062,0.91,0.05),INK)
 					m.box(Vector3(side*w,3.16,0),Vector3(0.05,0.095,length-0.2),Color("ffdf75"))
 			panels.finish(self,"local",109).layers=16
+		var panes:=Batch.new()
+		for side in [-1,1]:
+			for j in (8 if kind==0 else 5):
+				panes.trim(Vector3(side*(w+0.118),2.169,l-0.7-j*1.24),1.11,0.919,Rect2(0,0,1,1),side*PI/2)
+		var windows:=panes.finish(self,"glazing",65)
+		windows.layers=16
 		var accent := Color(["eabc46","f58040","50c6aa","f8e6ba"][variant%4])
 		var h := 3.32 if kind==0 else 2.76
 		m.rounded(Vector3(0,0.98,0),Vector3(width,1.36,length),0.165,tint)
@@ -149,7 +159,8 @@ func build(type: int, variant: int):
 			d.box(Vector3(0,0.71+0.064*j,l+0.04),Vector3(width*0.44,0.038,0.026),INK)
 		for side in [-1,1]:
 			d.beam(Vector3(side*(w-0.1),h-0.41,-l),Vector3(side*(w+0.31),h-0.61,-l-0.36),0.076,INK)
-			d.oval(Vector3(side*(w+0.31),h-0.81,-l-0.36),Vector3(0.127,0.27,0.119),METAL)
+			d.rounded(Vector3(side*(w+0.31),h-0.81,-l-0.36),Vector3(0.224,0.452,0.141),0.066,INK,0.022)
+			d.box(Vector3(side*(w+0.31),h-0.81,-l-0.283),Vector3(0.183,0.386,0.018),METAL)
 			d.box(Vector3(side*(w-0.19),1.24,l+0.051),Vector3(0.134,0.68,0.035),Color("ae1827"))
 			d.box(Vector3(side*(w+0.013),0.48,0),Vector3(0.028,0.074,length-0.18),INK)
 			for j in 4:
@@ -176,6 +187,34 @@ func build(type: int, variant: int):
 		var cargo:=Color("204c94") if variant==2 else Color("236785") if covered else Color("50792b") if variant==3 else Color("16836a")
 		var stripe:=Color("e9781c") if covered else Color("eab128")
 		var roof:=3.51 if covered else 2.16
+		if not covered:
+			preload("res://scripts/frontage.gd").attach(self,false,l)
+			# Bonnet cab, raised painted headboard and freight bed rails.
+			var pine:=Color("086448")
+			var gold:=Color("efa920")
+			var vermilion:=Color("b62b21")
+			var nose:=-l-0.137
+			m.rounded(Vector3(0,1.13,nose+0.084),Vector3(1.49,0.671,0.54),0.137,gold,0.09)
+			m.rounded(Vector3(0,1.057,nose-0.196),Vector3(1.17,0.649,0.057),0.024,INK)
+			for j in 9:
+				d.box(Vector3(0,0.789+j*0.067,nose-0.229),Vector3(1.048,0.014,0.02),Color("836442"))
+			var top:=Vector3(0,1.234,nose-0.251)
+			for side in [-1,1]:
+				d.beam(top,Vector3(side*0.205,0.886,nose-0.251),0.038,vermilion)
+				m.rounded(Vector3(side*0.944,0.912,nose+0.032),Vector3(0.49,0.57,0.47),0.086,gold,0.081)
+				m.box(Vector3(side*0.944,0.862,nose-0.219),Vector3(0.375,0.25,0.041),INK)
+				m.box(Vector3(side*0.944,0.862,nose-0.247),Vector3(0.285,0.165,0.02),Color("f1eacd"))
+				d.beam(Vector3(side*1.13,2.08,-l+0.49),Vector3(side*1.226,2.011,-l-0.04),0.042,INK)
+				for k in 3:
+					m.box(Vector3(side*(w+0.03),1.03+k*0.509,1.064),Vector3(0.045,0.058,length-2.04),[vermilion,gold,vermilion][k])
+				for k in 9:
+					var pt:=Vector3(side*(w+0.063),1.786,2.364-l+k*(length-2.245)/9)
+					d.box(pt,Vector3(0.039,0.219,0.226),vermilion)
+					d.oval(pt+Vector3(side*0.026,0,0),Vector3(0.024,0.085,0.086),gold,6)
+			d.box(Vector3(0,0.889,nose-0.251),Vector3(0.438,0.035,0.035),vermilion)
+			m.box(Vector3(0,0.537,nose-0.25),Vector3(width+0.07,0.201,0.167),pine)
+			m.box(Vector3(0,0.536,nose-0.344),Vector3(0.43,0.142,0.028),Color("d9dfca"))
+			m.box(Vector3(0,2.345,nose+0.11),Vector3(width,0.369,0.198),pine)
 		m.box(Vector3(0,0.69,0),Vector3(1.81,0.31,length-0.11),INK)
 		m.box(Vector3(0,(roof+0.88)*0.5,1.07),Vector3(width,roof-0.88,length-2.1),cargo)
 		if covered:
@@ -213,7 +252,13 @@ func build(type: int, variant: int):
 			m.box(Vector3(side*0.91,0.91,l+0.065),Vector3(0.36,0.142,0.044),Color("b02316"))
 			m.box(Vector3(side*(w-0.022),1.47,-l-0.03),Vector3(0.12,1.314,0.089),tint)
 			for z in [-l*0.62,l*0.62]:
-				m.oval(Vector3(side*(w+0.07),0.45,z),Vector3(0.046,0.226,0.226),Color("7b8280"),6)
+				for j in 16:
+					var a:=Vector3(0,sin(j*TAU/16),cos(j*TAU/16))
+					var b:=Vector3(0,sin((j+1)*TAU/16),cos((j+1)*TAU/16))
+					var hub:=Vector3(side*(w+0.092),0.45,z)
+					d.face(hub+a*0.45,hub+b*0.45,hub+b*0.255,hub+a*0.255,Color("181921"))
+					d.face(hub+a*0.255,hub+b*0.255,hub,hub,METAL)
+					if j%2==0: d.box(hub+a*0.166,Vector3(0.03,0.052,0.052),INK)
 	elif kind in [3,4]:
 		var pedal := kind==4
 		m.rounded(Vector3(0,0.71,0.37),Vector3(width,0.67,length-0.74),0.172,tint)
@@ -241,6 +286,12 @@ func build(type: int, variant: int):
 		m.rounded(Vector3(0,0.635,0),Vector3(width,0.683,length),0.23,tint,0.042)
 		m.rounded(Vector3(0,0.369,0),Vector3(width,0.172,length+0.032),0.216,INK)
 		# Inclined windscreen, back glass, B pillars and the roof rails.
+		# Crown the bonnet, with a recessed intake and swept lamp brows.
+		m.rounded(Vector3(0,0.941,-l*0.692),Vector3(width*0.88,0.115,l*0.52),0.13,tint,0.054)
+		m.rounded(Vector3(0,0.56,-l-0.018),Vector3(width*0.59,0.235,0.064),0.021,INK)
+		for flank in [-1,1]:
+			d.beam(Vector3(flank*0.27,0.887,-l-0.018),Vector3(flank*w*0.84,0.914,-l*0.94),0.032,METAL)
+			d.beam(Vector3(flank*0.24,0.806,l+0.064),Vector3(flank*w*0.91,0.885,l+0.011),0.045,Color("be2522"))
 		var upper := Vector3(0,roof,0.18)
 		var top_front := upper+Vector3.FORWARD*l*0.32
 		var top_back := upper+Vector3.BACK*l*dz
@@ -263,7 +314,7 @@ func build(type: int, variant: int):
 			m.beam(b,c,0.147,tint)
 			m.beam(a,b,0.038,METAL)
 			d.beam(a.lerp(b,0.52),e.lerp(c,0.52),0.078,INK)
-			d.box(a+Vector3(0.143*side,0.129,0.221),Vector3(0.224,0.158,0.183),tint)
+			d.rounded(a+Vector3(0.143*side,0.129,0.221),Vector3(0.219,0.123,0.161),0.056,tint,0.022)
 			for z in [-0.039,0.713]:
 				d.box(Vector3(side*w*0.977,0.831,z),Vector3(0.047,0.039,0.186),METAL)
 			if side<0:
@@ -276,12 +327,12 @@ func build(type: int, variant: int):
 		d.box(Vector3(0,0.484,-l-0.046),Vector3(0.462,0.151,0.026),Color("e4e3da"))
 	for side in [-1,1]:
 		var p := Vector3(side*(w-0.24),0.8,l+0.03)
-		if kind not in [3,4]:
+		if kind not in [3,4] and (kind==6 or service!=0):
 			m.box(Vector3(p.x,0.793,-l-0.025),Vector3(0.398,0.171,0.08),Color("bbd6db"))
-		m.box(p,Vector3(0.37,0.21,0.08),Color("9f202b"))
+		if kind in [3,4,6] or service!=0: m.box(p,Vector3(0.37,0.21,0.08),Color("9f202b"))
 		red.box(p+Vector3.BACK*0.06,Vector3(0.34,0.17,0.05),Color("ff4531"))
 		if kind not in [3,4]:
-			lamps.box(Vector3(p.x,p.y,-l-0.04),Vector3(0.366,0.133,0.08),Color("fffbd1"))
+			lamps.box(Vector3(side*0.944,0.806,-l-0.417) if kind==6 and variant%2 else Vector3(p.x,p.y,-l-0.04),Vector3(0.366,0.133,0.08),Color("fffbd1"))
 		elif side==1:
 			lamps.box(Vector3(0,0.82,-1.416) if kind==3 else Vector3(0,1.128,-0.98),Vector3(0.119,0.08,0.031),Color("fffbd1"))
 		for z in [l*0.62,-l*0.62]:
@@ -297,9 +348,10 @@ func build(type: int, variant: int):
 				for j in 5:
 					var spoke := Vector3(0,sin(j*TAU/5),cos(j*TAU/5))*r
 					rims[0 if z<0 else 1].beam(disc+spoke*0.22,disc+spoke*0.49,0.058,INK)
-			for j in 10:
-				var a := Vector3(0,sin(j*TAU/10),cos(j*TAU/10))*r
-				var b := Vector3(0,sin((j+1)*TAU/10),cos((j+1)*TAU/10))*r
+			var segments:=18 if kind in [0,1,2,5,7] else 10
+			for j in segments:
+				var a := Vector3(0,sin(j*TAU/segments),cos(j*TAU/segments))*r
+				var b := Vector3(0,sin((j+1)*TAU/segments),cos((j+1)*TAU/segments))*r
 				m.face(centre+a-axle,centre+b-axle,centre+b+axle,centre+a+axle,INK)
 				if kind==4:
 					for k in [-1,1]:
@@ -373,6 +425,10 @@ func build(type: int, variant: int):
 	tail=red.finish(self,"light",145)
 	blink=flash.finish(self,"light",126)
 	headlights=lamps.finish(self,"light",339)
+	if service==0 and kind in [0,1,2,5,7]:
+		headlights.position=Vector3(0,(0.39 if kind==0 else 0.21) if bus else -0.043,-0.11)
+		tail.position=Vector3(0,0.105 if bus else -0.022,0.059)
+		blink.position.z=-0.074
 	visible=false
 
 const METAL := Color("b4bcc7")

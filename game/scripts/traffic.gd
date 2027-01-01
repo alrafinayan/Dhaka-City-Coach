@@ -763,6 +763,7 @@ func pedestrians(boarding: float, dt := 0.0):
 		for block in range(start_block,start_block+3):
 			var shop:=block*40.0+12.0
 			if route.depot and shop<122: continue
+			if not route.market_traffic(shop) or route.garage_distance(shop)<65 or block%3!=0: continue
 			if shop<player_s-8 or shop>route.length-10 or route.center(shop).y>0.2: continue
 			for j in 2:
 				if count>=9: break
@@ -781,9 +782,12 @@ func pedestrians(boarding: float, dt := 0.0):
 	for k in range(section-1,section+4):
 		var at := k*32.0+16
 		if at<0 or at>route.length-15 or route.center(at).y>0.28: continue
-		var town := not route.west or route.limits[route.index(at)]<14
-		if not town and k%3==0: continue
-		for j in (3 if town else 1):
+		var sand:bool=route.coast and route.station(at)>=383200
+		var town:bool=route.market_traffic(at) and (not route.west or route.limits[route.index(at)]<14)
+		if not town and not sand: continue
+		if route.garage_distance(at)<70 or (route.west and route.river(at)): continue
+		if k%5 not in [0,3]: continue
+		for j in (3 if sand else 1+posmod(k,2)):
 			var slot := 9+posmod(k,5)*3+j
 			var phase := fposmod(clock*(1.12+j*0.072)+k*8.39+j*14.7,48)
 			var pos := at+12-absf(phase-24)
@@ -795,7 +799,7 @@ func pedestrians(boarding: float, dt := 0.0):
 			if not route.west and side<0: offset=1.88+0.18*j
 			var lateral := -width-offset if side<0 else right+offset
 			if route.depot and pos<120 and side<0: continue
-			var beach := route.coast and pos>=383200
+			var beach := sand
 			if beach and j==2: lateral=right+11.7
 			if route.west and (not beach or j!=2):
 				if side<0: lateral=-width-maxf(route.verge(pos)+0.64,route.bay_width(pos)+0.7)

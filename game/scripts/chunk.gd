@@ -23,20 +23,21 @@ static func tile(id: int) -> Rect2:
 	return Rect2((id%4)*0.25+0.004,(id/4)*0.25+0.004,0.242,0.242)
 
 func apartments(a:Vector3,b:Vector3,height:float,id:int,tint:Color):
-	# Six windows per artwork row. Use whole rows on shorter buildings.
-	var uv:=tile(posmod(id,6))
-	var runs:=maxi(1,roundi(a.distance_to(b)/17))
-	var levels:=maxi(1,roundi(height/3.2))
+	flats.frame=district.frame
+	var runs:=maxi(1,roundi(a.distance_to(b)/13.0))
+	var levels:=maxi(1,roundi(height/3.15))
+	var style:=posmod(id,4)
 	for k in runs:
 		var left:=a.lerp(b,float(k)/runs)
 		var right:=a.lerp(b,float(k+1)/runs)
-		for floor_no in range(0,levels,8):
-			var count:=mini(levels-floor_no,8)
+		for floor_no in range(0,levels,4):
+			var count:=mini(levels-floor_no,4)
 			var low:=Vector3.UP*(height*floor_no/levels)
 			var high:=Vector3.UP*(height*(floor_no+count)/levels)
-			var region:=Rect2(uv.position,Vector2(uv.size.x,uv.size.y*count/8.0))
-			district.face(left+low,right+low,right+high,left+high,tint,region)
+			var region:=Rect2((style%2)*0.5+0.004,floorf(style/2.0)*0.5+0.005,0.492,0.12*count)
+			flats.face(left+low,right+low,right+high,left+high,tint,region)
 
+var flats:=Batch.new()
 var fixtures := Batch.new()
 var instances:=preload("res://scripts/streets.gd").new()
 var station := Batch.new()
@@ -83,6 +84,9 @@ func begin(map: Route, id: int):
 	segment=-168 if id==0 else start
 	street=-160 if id==0 else int(start)
 	source=route.chunks.get(id,[])
+	if route.west:
+		for at in route.plazas:
+			if at-32>=start and at-32<stop: workshop(at-32)
 	var site:=Junction.nearest(route,start+100,100)
 	if site>=start and site<stop:
 		interchange=Junction.new()
@@ -143,6 +147,10 @@ func road_piece(s: float):
 		if int(s)%8==0:
 			strip(blocks,frame,target,-2.6,-2.45,0.043,LINE,0)
 		if s<48: strip(blocks,frame,target,-9.5,-9.35,0.043,GOLD,0)
+	if not route.west and route.bay_width(s)>0 and s>=120:
+		var apron:=route.pose(s,-route.half(s))
+		var apron_end:=route.pose(s+4,-route.half(s+4))
+		strip(asphalt,apron,apron_end,-7,0,0.025,Color("958e86"),0,Rect2(0,0,1,1))
 	if route.west:
 		highway(s)
 		return
@@ -174,11 +182,15 @@ func road_piece(s: float):
 	g0.y=-0.27
 	g1.y=-0.27
 	var tx := Vector3(205,0,0)
+	var farmland:=preload("res://scripts/delta_land.gd").open_land(route,s)
 	terrain.face(g0-tx,g0+tx,g1+tx,g1-tx,Color("c7c0a7"),Rect2(0,u,46,0.5))
 	for side in [-1,1]:
 		var x: float = -w-0.36 if side<0 else right+0.28
 		var change: float = (v-w)*side
-		if junction or (side<0 and route.depot and s>=-32 and s<120):
+		if farmland:
+			strip(terrain,a,b,x-3.8 if side<0 else x,x if side<0 else x+3.8,0.002,Color("9c9764"),change,Rect2(0,u,1,0.5))
+			continue
+		if junction or (side<0 and route.garage_distance(s)<72) or (side<0 and route.depot and s>=-32 and s<120):
 			continue
 		strip(blocks,a,b,x-0.07,x+0.07,0.025,LINE,change)
 		var base: float = x+side*1.85
@@ -194,7 +206,7 @@ func road_piece(s: float):
 		blocks.beam(a*Vector3(x+side*0.33,0.08,0),b*Vector3(x+change+side*0.33,0.08,0),
 			0.28,(INK if s>4200 else Color("d64735")) if int(s/4) % 2 else LINE,0.17)
 	# Drain grilles and a planted pedestrian verge on Airport Road.
-	if not junction and a.origin.y<0.12 and (not route.depot or s>=120):
+	if not farmland and not junction and route.garage_distance(s)>72 and a.origin.y<0.12 and (not route.depot or s>=120):
 		var left := -w-0.96
 		if int(s)%24==0:
 			strip(detail,a,b,left-0.68,left,0.176,Color("666962"),w-v)
@@ -251,6 +263,9 @@ func road_piece(s: float):
 			blocks.beam(a*Vector3(x,0.55,0),b*Vector3(x+(v-w)*signf(x),0.55,0),0.3,CONCRETE,1.1)
 
 func streetscape(s: float):
+	if not route.west and route.garage_distance(s)<42:
+		if route.garage_distance(s)<1: workshop(s)
+		return
 	if route.depot and s>=-40 and s<120: return
 	var site:=Junction.nearest(route,s,146)
 	if site>=0:
@@ -258,6 +273,14 @@ func streetscape(s: float):
 		# The cloverleaf owns this corridor so a tree, billboard or parked
 		# car cannot grow through a loop or the lower road.
 		return
+	if route.coast and absf(route.station(s)-379960)<58:
+		if int(route.station(s))==379960:coastal_portal(route.pose(s),route.half(s),3*route.half(s)+route.median(s))
+		return
+	if route.city.begins_with("savar") and not route.west:
+		preload("res://scripts/delta_land.gd").savar(self,s,route.half(s),route.pose(s))
+		if preload("res://scripts/delta_land.gd").open_land(route,s):
+			if int(s)%40==0: instances.light(route.pose(s),route.half(s))
+			return
 	instances.populate(self,s)
 	if route.west:
 		countryside(s)
@@ -464,8 +487,36 @@ func canopy_shadow(p:Vector3,h:float,style:int):
 	leaf_shadow.patch(foot,Vector2(spread,spread*1.38),0.26 if style==1 else 0.40)
 	leaf_shadow.patch(foot+Vector3(across*0.72,0.004,-h*0.36),Vector2(spread*0.9,spread),0.22)
 
+# Crossed, slightly curved crown planes share a root. Extra height below
+# the canopy lets the road pass under the foliage. No per-tree nodes.
+func rain_tree(root:Vector3,h:float,width:float,phase:float):
+	var joint:=root-Vector3.UP*0.12
+	for j in 2:
+		var angle:=phase*0.253+j*1.571
+		var v:=Vector3(cos(angle),0,sin(angle))
+		var axis:=v.cross(Vector3.UP)
+		var span:=width*(0.94+0.085*sin(phase+j*2.7))
+		var height:=(h+1.3)*(1.0-j*0.073)
+		var tint:=Color("dfdfdf") if j==0 else Color("bebdba")
+		tint.a=0.42
+		for i in 3:
+			var a:=i/3.0
+			var b:=(i+1)/3.0
+			var foot:=joint-Vector3.UP*0.16
+			var left:=foot+v*(a-0.456)*span
+			var right:=foot+v*(b-0.456)*span
+			var top:=Vector3.UP*height+axis*0.64*sin(phase)
+			trees.face(left,right,right+top+axis*pow(b-0.456,2)*3.5,left+top+axis*pow(a-0.456,2)*3.5,tint,Rect2(a,0,b-a,1))
+	if absf(root.y)<1.0:
+		canopy_shadow(root,h,0)
+		shade.patch(Vector3(root.x,0.046,root.z),Vector2(5.4,7.7),0.52)
+
 func tree(p: Vector3, style: int):
 	var h := rng.randf_range(6.7,10.5)
+	if style!=1:
+		var phase:=p.x*0.89+p.z+blocks.frame.origin.z*0.26
+		rain_tree(p,h*(1.28+0.18*cos(phase)),h*(1.09+0.22*sin(phase)),phase)
+		return
 	var top := p+Vector3.UP*h
 	blocks.beam(p,top,0.26 if style!=2 else 0.49,Color("53493c"))
 	if absf(p.y)<1:
@@ -482,12 +533,6 @@ func tree(p: Vector3, style: int):
 			palms.face(top-q,mid-q,mid+q,top+q,Color.WHITE,Rect2(0,0,0.5,1))
 			palms.face(mid-q,end-q,end+q,mid+q,Color("d5dc9c"),Rect2(0.5,0,0.5,1))
 		leaf_card(top,2.4,1.5,Color("c3d096"))
-	else:
-		var size := 5.36 if style==0 else 6.95
-		for j in 5:
-			var v := Vector3(sin(j*2.4+p.x)*2.1,-j*0.55,cos(j*2.4+p.x)*2.1)
-			blocks.beam(top-Vector3.UP*3.6,top+v,0.17,Color("564630"))
-			leaf_card(top+v,size,size*0.84,Color("e1e6cc").darkened(j*0.066))
 
 func tong(p: Vector3):
 	blocks.box(p+Vector3.UP*1.1,Vector3(2.6,2.2,3.6),Color("714e38"))
@@ -523,7 +568,7 @@ func building(f: Dictionary):
 		var d := a.distance_to(b)
 		if d<0.1:
 			continue
-		if d>=9 and f.levels>=3 and int(f.s)%3!=0:
+		if d>=6 and f.levels>=2:
 			apartments(a-Vector3.UP*0.33,b-Vector3.UP*0.33,h+0.33,int(f.s/3),wall.lightened(0.83))
 		else:
 			facades.face(a-Vector3.UP*0.33,b-Vector3.UP*0.33,b+Vector3.UP*h,a+Vector3.UP*h,wall.lightened(0.41),
@@ -634,6 +679,7 @@ func feature(f: Dictionary):
 		preload("res://scripts/terminal.gd").track(self,f.idx)
 		return
 	if f.kind=="building":
+		if not route.west and f.x<0 and route.garage_distance(s)<24: return
 		if s>2540 and s<4330 and (f.x>15 or f.x< -52): return
 		if not route.tracks.is_empty() and s>=4200 and s<=12800:
 			var idx := clampi(route.marks.bsearch(s),0,route.tracks.size()-1)
@@ -736,6 +782,13 @@ func overpass(s: float,w: float):
 	if route.west:
 		boards.frame=base
 		boards.board(Vector3(0,6.77,1.88),8.6,1.8,route.destination(s))
+	elif route.city.begins_with("savar"):
+		var nearest:=0
+		for i in route.stops.size():
+			if absf(route.stops[i].s-s)<absf(route.stops[nearest].s-s): nearest=i
+		wayfinding.frame=base
+		preload("res://scripts/station.gd").sign_face(wayfinding,Vector3(0,6.87,1.88),7.68,73-nearest if route.city.ends_with("-back") else 69+nearest)
+		wayfinding.frame=Transform3D.IDENTITY
 	else:
 		signs.board(Vector3(0,6.77,1.88),8.6,1.8,14 if s<6114 else 13 if s<11799 else 12)
 	for j in 4:
@@ -836,10 +889,10 @@ func highway(s: float):
 			blocks.box(a*Vector3(x,0.88,0),Vector3(0.13,0.71,0.13),INK)
 			detail.box(a*Vector3(x-side*0.2,0.5,0),Vector3(0.048,0.16,0.22),GOLD)
 		else:
-			strip(terrain,a,b,x,edge+side*5.25,-0.038,Color("c4a875"),shift,Rect2(0,0,1,1))
+			strip(terrain,a,b,x,edge+side*5.25,-0.038,Color("b4a58b"),shift,Rect2(0,0,1,1))
 			for rut in [2.18,3.98]:
 				var track: float=edge+side*rut
-				strip(terrain,a,b,track-0.19,track+0.19,-0.019,Color("998363"),shift,Rect2(0,0,0.15,1))
+				strip(terrain,a,b,track-0.19,track+0.19,-0.019,Color("9f9179"),shift,Rect2(0,0,0.15,1))
 			if side<0 and maxf(route.bay_width(s),route.bay_width(t))>0:
 				asphalt.face(a*Vector3(-w,0.017,0),a*Vector3(-w-route.bay_width(s)-1,0.017,0),b*Vector3(-v-route.bay_width(t)-1,0.017,0),b*Vector3(-v,0.017,0),Color("c4bbab"),uv)
 			if route.limits[route.index(s)]>=14 and int(s)%(80 if rural else 16)==0 and (side>0 or route.bay_width(s)==0):
@@ -878,6 +931,10 @@ func highway(s: float):
 		strip(blocks,a,b,w,w+0.175,0.035,GOLD,v-w)
 	if bridge:
 		if site>=0:
+			for rib in [-6,-3,0,3,6]:
+				var girder:=Vector3(4.1+rib,-0.87,0)
+				blocks.beam(a*girder,b*girder,0.64,Color("807c73"),0.31)
+				blocks.beam(a*girder-Vector3.UP*0.17,b*girder-Vector3.UP*0.17,1.13,CONCRETE,0.18)
 			blocks.beam(a*Vector3(4.1,-0.4,0),b*Vector3(4.1,-0.4,0),15.5 if split else 17.3,CONCRETE,0.76)
 		else:
 			blocks.beam(a*Vector3(w,-0.69,0),b*Vector3(v,-0.69,0),4*w+4,CONCRETE,1.31)
@@ -992,19 +1049,7 @@ func countryside(s: float):
 		var p := Vector3(x,-f.origin.y-0.4,rng.randf_range(-6,6))
 		tree(p,rng.randi_range(0,2))
 		if not town and route.open_center(s):
-			# Irregular tree tunnels and grassy verges on the two-way sections.
-			var phase := sin(s*0.013)+sin(s*0.033)
-			var bank := -w-5.85 if side<0 else r+5.85
-			for j in 5:
-				var root := Vector3(bank+side*0.37*cos(s+j),0,j*4-8)
-				leaf_card(root+Vector3.UP*0.24,2.2,0.75+0.28*sin(s+j),Color("a5bd63"))
-			if phase> -0.35:
-				var pos := Vector3(bank+side*1.85,-0.1,5.2*side)
-				blocks.beam(pos,pos+Vector3.UP*7.3,0.36,Color("66513d"))
-				for k in 3:
-					var crown := pos+Vector3(-side*(k+0.3),7.1+k*0.83,k*2-1)
-					leaf_card(crown,7.9,5.5,Color("bad892").darkened(0.08*k))
-				shade.patch(Vector3(bank-side*2.85,0.054,pos.z),Vector2(10,12),0.66)
+			avenue(s,side,-w if side<0 else r)
 		if town and route.station(s)>15000 and int(s/20+side+2)%3!=0 and f.origin.y<0.4:
 			homestead(Vector3(x+side*6.9,0,0),side,int(s/20)+side+2,true)
 		elif town:
@@ -1016,7 +1061,8 @@ func countryside(s: float):
 				var out := along.rotated(Vector3.UP,PI/2)
 				var a := q+out*9.13-along*9.13
 				var b := a+along*18.26
-				facades.face(a,b,b+Vector3.UP*height,a+Vector3.UP*height,Color(WALLS[rng.randi()%7]).lightened(0.3),Rect2(0,0,1.8,height/12.8))
+				district.frame=f
+				apartments(a,b,height,int(s/20)+side,Color(WALLS[rng.randi()%7]).lightened(0.84))
 			blocks.box(q+Vector3.UP*height,Vector3(18.55,0.38,18.55),LINE)
 			market(Vector3(x+side*3.5,0,0),side)
 		else:
@@ -1025,9 +1071,7 @@ func countryside(s: float):
 				continue
 			for j in 3:
 				var c := Vector3(x+side*(18+j*28),-f.origin.y-0.165+j*0.022,0)
-				var u := Vector3.RIGHT*13.9
-				var v := Vector3.BACK*9.8
-				crops.face(c-u+v,c+u+v,c+u-v,c-u-v,Color(["aaca64","ecdd72","91b260","bdd65f"][rng.randi()%4]),Rect2(0,0,3,2))
+				preload("res://scripts/delta_land.gd").plot(self,c,j,rng.randi()%97)
 			if not route.coast and route.station(s)>255000:
 				if int(s)%440==0 and side<0: Region.orchard(self,Vector3(x-1.1,0,0))
 				for row in 3:
@@ -1091,11 +1135,20 @@ func homestead(p: Vector3,side: int,style: int,flat: bool):
 		blocks.oval(p+up*8.12+along*2,Vector3(1.05,1.27,1.05),INK)
 		detail.box(p+up*9.29+along*2,Vector3(1,0.21,1),INK)
 	else:
+		crops.frame=blocks.frame
+		var face:=p+front*3.57+up*2.04
+		var edge_z:=along*5
+		var half_y:=up*1.53
+		crops.face(face-edge_z-half_y,face+edge_z-half_y,face+edge_z+half_y,face-edge_z+half_y,Color("f0ede3"),Rect2(0.005,0.008,0.49,0.481))
+		for end in [-1,1]:
+			var plane:Vector3=p+along*end*5.14+up*2.04
+			var span:=front*3.31
+			crops.face(plane-span-half_y,plane+span-half_y,plane+span+half_y,plane-span+half_y,Color("d1cabe"),preload("res://scripts/delta_land.gd").TIN)
 		var ridge := p+up*5.54
 		var dz := along*5.52
 		for k in [-1,1]:
 			var edge: Vector3= p+front*k*3.99+up*3.42
-			blocks.face(edge-dz,edge+dz,ridge+dz,ridge-dz,tin)
+			crops.face(edge-dz,edge+dz,ridge+dz,ridge-dz,tin.lightened(0.43),preload("res://scripts/delta_land.gd").TIN)
 			for j in range(-11,12):
 				var offset := along*j*0.49
 				detail.beam(edge+offset,ridge+offset,0.041,tin.lightened(0.24))
@@ -1103,7 +1156,7 @@ func homestead(p: Vector3,side: int,style: int,flat: bool):
 			blocks.face(tip-front*3.32,tip+front*3.32,tip+up*1.86,tip+up*1.86,lime.darkened(0.19))
 		var lip := p+front*5.52+up*3.31
 		var top := p+front*3.35+up*3.78
-		blocks.face(lip-dz,lip+dz,top+dz,top-dz,tin.darkened(0.14))
+		crops.face(lip-dz,lip+dz,top+dz,top-dz,tin.lightened(0.36),preload("res://scripts/delta_land.gd").TIN)
 		detail.beam(lip-dz,lip+dz,0.12,wood)
 		var fence := p+front*7.52
 		for k in [-1,1]:
@@ -1344,3 +1397,92 @@ func village_pond(x: float,side: int):
 		detail.box(q,Vector3(0.56,0.086,1.48),Color("936e4e"))
 		if i%2==1:
 			for j in [-1,1]: detail.box(q+Vector3(0,0.24,j*0.66),Vector3(0.107,0.89,0.104),Color("705332"))
+
+# The shoulders are drivable. Keep trunks beyond the shoulder and project
+# only shadows over the lanes, even on the lowest shadow setting.
+func avenue(s:float,side:int,edge:float):
+	var phase:=sin(s*0.0093)+0.56*cos(s*0.024)
+	var bank:=edge+side*5.8
+	for n in 6:
+		var jitter:=sin(n*44.1+s*0.37)
+		var root:=Vector3(bank+side*(0.52+jitter*0.43),0.18,-8+n*3.15)
+		leaf_card(root,3.65,1.12+jitter*0.45,Color("d9d582") if n%2 else Color("98aa74"))
+	if phase< -0.48:return
+	var seed:=s*0.497+side
+	var h:=11.8+sin(seed)*2.4
+	var base:=Vector3(bank+side*(1.21+0.79*cos(seed)),-0.38,7*side)
+	rain_tree(base,h+2.2,14.8+sin(seed*0.7)*2.2,seed)
+	var center:=base+Vector3(-side*8.6,0.445,-2.4+cos(seed)*3)
+	leaf_shadow.frame=blocks.frame
+	leaf_shadow.patch(center,Vector2(15.6,13.2+sin(seed)*2.1),0.64)
+	leaf_shadow.patch(center+Vector3(-side*3.3,0.004,5.5),Vector2(10.5,9.1),0.46)
+	if phase>0.43:
+		rain_tree(base+Vector3(side*3.4,-0.25,-9),h*1.49,18.6,seed+2.1)
+		leaf_card(base+Vector3(side*5.4,3.4,-7.9),10.8,9.7,Color("879568"))
+
+func coastal_portal(f:Transform3D,w:float,r:float):
+	for b in [blocks,bulbs,pools,wayfinding]: b.frame=f
+	for side in [-1,1]:
+		var x:float= -w-8.4 if side<0 else r+8.4
+		for k in [-1,1]:
+			blocks.box(Vector3(x+k*1.99,6,0),Vector3(1.25,12.4,2.05),Color("c58950"))
+			bulbs.box(Vector3(x+k*1.96,5.9,1.04),Vector3(0.091,11.78,0.1),Color("ffa63e"))
+		blocks.box(Vector3(x,8,0),Vector3(5.44,8.24,1.98),Color("c37e44"))
+		for i in 5:
+			blocks.box(Vector3(x,4+i*2,0),Vector3(5.62,0.125,2.19),INK)
+		for k in [-1,1]:
+			var angle:=PI if k<0 else 0.0
+			preload("res://scripts/station.gd").sign_face(wayfinding,Vector3(x,11,k*1.13),5.22,46,angle)
+			bulbs.box(Vector3(x,6.96,k*1.06),Vector3(5.15,5.9,0.026),Color("994919"))
+			var pt:=Vector3(x,6.97,k*1.13)
+			var dx:=Vector3.RIGHT*2.61
+			var up:=Vector3.UP*2.91
+			pools.face(pt-dx-up,pt+dx-up,pt+dx+up,pt-dx+up,Color(1,0.49,0.08,0.86))
+			for n in 3:
+				blocks.box(pt+Vector3(0,-2.72+n*1.84,k*0.05),Vector3(5.31,0.07,0.08),INK)
+			var pad:=Vector3(x,0.11,k*3.1)
+			var dz:=Vector3.BACK*4
+			pools.face(pad-dx-dz,pad+dx-dz,pad+dx+dz,pad-dx+dz,Color(1,0.47,0.13,0.52))
+			bulbs.box(pt+Vector3.UP*1.88,Vector3(4.9,0.11,0.08),Color("ffbc51"))
+	wayfinding.frame=Transform3D.IDENTITY
+
+func workshop(s:float):
+	var frame:=route.pose(s,-route.half(s)-3.32)
+	for m in [blocks,detail,bulbs,shade]: m.frame=frame
+	var steel:=Color("294659")
+	var red:=Color("b83222")
+	var chalk:=Color("ebe1c6")
+	var tyre:=Color("17191c")
+	blocks.box(Vector3(-2.45,-0.264,0),Vector3(11.63,0.59,17),Color("777779"))
+	blocks.box(Vector3(-8,2.62,0),Vector3(0.21,5.24,16),CONCRETE)
+	blocks.box(Vector3(-2.44,5.47,0),Vector3(11.53,0.29,16.2),steel)
+	blocks.box(Vector3(-2.44,5.42,8.19),Vector3(11.55,1.23,0.27),red)
+	blocks.box(Vector3(-2.44,4.87,8.35),Vector3(11.55,0.088,0.044),GOLD)
+	for z in [-7,0,7]:
+		for x in [-7.56,-3.28,2.95]:
+			var base:=Vector3(x,0,z)
+			blocks.box(base+Vector3.UP*2.7,Vector3(0.28,5.4,0.27),steel)
+			for n in 6:
+				blocks.box(base+Vector3.UP*(0.14+n*0.25),Vector3(0.31,0.25,0.31),GOLD if n%2==0 else INK)
+			blocks.beam(base+Vector3.UP*4,base+Vector3.UP*5.35+Vector3.RIGHT*(-1.06 if x>0 else 1.06),0.13,steel)
+		bulbs.box(Vector3(0,5.17,z),Vector3(3.75,0.11,0.24),LINE)
+		blocks.box(Vector3(-7.85,2.83,z),Vector3(0.07,2.14,1.92),INK)
+	for side in [-1,1]:
+		blocks.box(Vector3(side*1.86,0.044,0),Vector3(0.105,0.022,14),GOLD)
+		blocks.box(Vector3(side*1.18,0.055,0),Vector3(0.67,0.065,12),steel)
+	blocks.box(Vector3(0,0.043,0),Vector3(1.32,0.018,11.8),tyre)
+	for j in 4:
+		blocks.box(Vector3(-6.34,0.62,3.5),Vector3(1.64,1.24,1.55),red)
+		blocks.box(Vector3(-5.51,0.32+0.223*j,3.5),Vector3(0.058,0.052,1.26),LINE)
+		blocks.taper(Vector3(-4.38,0.31*j,5.6),Vector3(-4.38,0.31*j+0.294,5.6),Vector2(0.59,0.59),Vector2(0.59,0.59),tyre)
+		blocks.box(Vector3(-7.18,1.38+j*0.44,-3.44),Vector3(1.36,0.07,4.4),steel)
+		for k in 7:
+			blocks.box(Vector3(-6.89,1.57+j*0.44,-5.22+k*0.56),Vector3(0.32,0.33,0.23),[red,GOLD,GREEN][(j+k)%3])
+	# Painted fascia lettering batched with the workshop structure.
+	var glyphs:={"G":[15,16,23,17,15],"A":[14,17,31,17,17],"R":[30,17,30,18,17],"E":[31,16,30,16,31]}
+	for i in 6:
+		var rows:Array=glyphs["GARAGE"[i]]
+		for j in 5:
+			for k in 5:
+				if rows[j] & (16>>k):
+					blocks.box(Vector3(-5.47+i*1.06+k*0.156,5.793-j*0.164,8.34),Vector3(0.161,0.168,0.039),chalk)

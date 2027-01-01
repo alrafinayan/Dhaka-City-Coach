@@ -12,3 +12,5 @@ __pycache__/
 *.local
 
 /game/update-build.json
+
+/game/accounts.cfg

@@ -69,6 +69,11 @@ func near_plaza(s: float) -> int:
 var city:="dhaka"
 var depot:=false
 
+func garage_distance(s:float)->float:
+	var gap:=INF
+	for at in plazas: gap=minf(gap,absf(at-(32 if west else 0)-s))
+	return gap
+
 func bay_width(s: float) -> float:
 	if depot and s<114: return 9.6*(1-smoothstep(48,114,s))
 	var i := near_plaza(s)
@@ -193,6 +198,21 @@ func _init(intercity := false, southeast := false, returning := false, area := "
 		elevation = maxf(path[i].y,elevation-0.06)
 		path[i].y = elevation
 	city_lines={"roads":[]} if city!="dhaka" else JSON.parse_string(FileAccess.get_file_as_string("res://data/city-lines.json"))
+	# Flat service lay-bys away from stops, junctions and raised decks.
+	var due:=600
+	for at in range(600,int(length)-100,20):
+		if at<due or center(at).y>0.1 or absf(half(at-20)-half(at+20))>0.1: continue
+		var clear:=true
+		for st in stops:
+			if absf(st.s-at)<100: clear=false
+		if not clear: continue
+		for f in data.features.slice(1):
+			if f.properties.kind in ["junction","crossing","signal","level","fuel","footbridge"] and absf(f.properties.s-at)<64:
+				clear=false
+				break
+		if clear:
+			plazas.append(at)
+			due=at+3000
 	var previous_bridge := -100.0
 	for i in range(1,data.features.size()):
 		var feature = data.features[i]

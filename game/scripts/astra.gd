@@ -23,7 +23,7 @@ static func model(batch,name:String,offset:Vector3,angle:=0.0):
 				batch.verts.append(point)
 				batch.normals.append(normal)
 				batch.colors.append(tint)
-				batch.uv.append(Vector2(point.x+point.z,point.y)*0.34)
+				batch.uv.append(Vector2((point.x+point.z)/15.0,-point.y/12.5) if name.begins_with("building_") else Vector2(point.x+point.z,point.y)*0.34)
 			batch.indices.append_array(PackedInt32Array([index,index+2,index+1]))
 
 static func block(m,old:bool):
@@ -79,9 +79,29 @@ static func populate(c,t:Transform3D,w:float,s:float):
 		# Recessed shutters with painted shop fascias and upper-storey windows.
 		var pos:=Vector3(-w-13.47,4,1)
 		var type:=(id/2)%6
-		var uv:=Rect2((type%3)/3.0+0.002,floorf(type/3.0)*0.5+0.002,0.329,0.496)
-		c.blocks.box(pos+Vector3(-3.2,6.3,0),Vector3(6,12.6,17.2),Color("d6c8b8"))
-		c.street_walls.trim(pos+Vector3.UP*6.24,17.22,12.39,uv,PI/2)
+		c.district.frame=t
+		var floors:=4+posmod(id/2,4)
+		var height:=floors*3.13
+		var depth:=7.8
+		var shell:=pos+Vector3(-depth/2-0.08,height/2,0)
+		var finish:=Color(["c99a7e","c7cacc","a67b61","95b7a7"][type%4])
+		c.blocks.box(shell,Vector3(depth,height,17.13),finish)
+		c.apartments(pos+Vector3.BACK*8.6,pos-Vector3.BACK*8.6,height,type,Color.WHITE)
+		for side in [-1,1]:
+			var edge:Vector3=pos+Vector3.BACK*side*8.62
+			c.apartments(edge,edge+Vector3.LEFT*depth,height,type,Color("e3dfda"))
+		for floor_no in floors:
+			var level:=pos+Vector3.UP*floor_no*3.13
+			c.blocks.box(level,Vector3(0.58,0.126,17.29),finish)
+			for k in [-1,1]:
+				var ledge:=level+Vector3(0.18,0.07,k*(6.26 if type%4==1 else 2.14))
+				c.detail.box(ledge,Vector3(0.85,0.18,4.16),finish)
+				c.detail.box(ledge+Vector3(0.39,0.82,0),Vector3(0.042,0.048,4.14),Color("484845"))
+				for z in [-2,0,2]:
+					c.detail.box(ledge+Vector3(0.39,0.41,z),Vector3(0.046,0.82,0.042),Color("484845"))
+		c.blocks.box(shell+Vector3.UP*height/2,Vector3(depth+0.65,0.35,17.6),finish)
+		c.blocks.box(shell-Vector3.UP*(height/2+2),Vector3(depth,4,17.1),Color("564f47"))
+		c.detail.taper(pos+Vector3(-3,height,3),pos+Vector3(-3,height+1.9,3),Vector2(1.06,1.06),Vector2(1,1),Color("252728"))
 		c.astra.board(pos+Vector3(0.09,0,0),6.35,1.42,type,PI/2)
 		c.astra.board(pos+Vector3(0.10,-2.1,0),10.2,2.86,14,PI/2)
 		c.detail.box(pos+Vector3(0.25,-0.81,0),Vector3(0.92,0.14,10.66),Color("276a60"))

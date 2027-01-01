@@ -19,15 +19,17 @@ static func floors(c,p: Vector3,side: int,width: float,seed_id: int):
 	var mid:=front-out*4.6
 	var height:=rows*8.7
 	var tint:=Color("e5f0ff") if glass else Color(["fff5e2","e1ebda","e2e0d5","e7c9a8"][posmod(seed_id,4)])
-	var area:=Rect2(0.378 if glass else 0.003,0.006,0.369,0.738)
+	var area:=Rect2(0.378,0.006,0.369,0.738) if glass else Rect2(posmod(seed_id,2)*0.5+0.004,0.505,0.492,0.362)
+	var surface=c.fronts if glass else c.flats
+	surface.frame=c.fronts.frame
 	var wing:=Vector3.BACK*width*0.5
 	for i in rows:
 		var rise:=UP*(i*8.7+4.35)
-		c.fronts.trim(front+rise,width,8.7,area,angle)
+		surface.trim(front+rise,width,8.7,area,angle)
 		for k in [-1,1]:
 			var edge: Vector3=mid+rise+wing*k
 			var along:=Vector3.RIGHT*4.6
-			c.fronts.face(edge-along-UP*4.35,edge+along-UP*4.35,edge+along+UP*4.35,edge-along+UP*4.35,tint.darkened(0.18 if k>0 else 0.26),area)
+			surface.face(edge-along-UP*4.35,edge+along-UP*4.35,edge+along+UP*4.35,edge-along+UP*4.35,tint.darkened(0.18 if k>0 else 0.26),area)
 		c.blocks.box(mid+UP*(i*8.7+8.66),Vector3(9.9,0.23,width+0.42),CONCRETE)
 		if not glass:
 			for j in 2:

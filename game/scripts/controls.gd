@@ -13,6 +13,7 @@ var wheel_pos: Vector2
 var cab_pos: Vector2
 var drag_origin: Vector2
 var steering_finger := -1
+var wheel_held_angle:=false
 var accel := false
 var brake := false
 var horn := false
@@ -30,6 +31,7 @@ func calibrate():
 func grab(id: int, what: String, p: Vector2):
 	if what in ["Wheel","CabWheel"]:
 		if down("Wheel") and steering_finger!=id: return
+		wheel_held_angle=true
 		steering_finger=id
 		drag_origin=cab_pos if what=="CabWheel" else wheel_pos
 		held[id]="Wheel"
@@ -48,6 +50,9 @@ func drag(id: int, p: Vector2, delta: Vector2):
 
 func reset():
 	held.clear()
+	wheel_held_angle=false
+	wheel_delta=0
+	steering_finger=-1
 	turn=0
 	accel=false
 	brake=false
@@ -74,9 +79,14 @@ func tick(dt: float, speed := 0.0):
 		if absf(desired)<0.04:
 			desired=0
 	if down("Left") or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		wheel_held_angle=false
 		desired=-1
 	if down("Right") or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		wheel_held_angle=false
 		desired=1
+	if mode==0 and wheel_held_angle and not down("Wheel"):
+		# Freeze the displayed angle even when the drag target was still moving.
+		return
 	var pace := smoothstep(4,25,absf(speed))
 	var rate := 3.2 if down("Wheel") else 1.85-0.43*pace
 	if desired==0 or desired*turn<0: rate=2.18+0.85*pace

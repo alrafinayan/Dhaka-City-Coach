@@ -8,6 +8,10 @@ Drive from Mirpur 10 to Jatrabari or run an intercity service between Dhaka and 
 
 **আগের সংস্করণ থেকে আপডেট** — v1.38.0-তে **Pause → Updates** খুলে `alrafinayan/Dhaka-City-Coach` লিখুন। **Save and check → Download → Install** চাপুন। v1.39.0 থেকে ঠিকানা দেওয়া আছে।
 
+## Version 1.43.0
+
+Look for different diesel trains on the Chapai and Cox’s Bazar roads, rice fields, village homes and new Savar storefronts. This release also updates the touring cab, traffic, visible damage, paid repairs and boarding fares. The APK uses offline profiles. Optional account server setup is documented in backend/README.md. New environment and vehicle textures include AI-generated artwork.
+
 ## Version 1.40.0
 
 Choose a local driver, then **Choose a drive**. Player 01 retains the original save. Each of six drivers has a passenger trip and an independent Free Drive checkpoint. Names identify slots on the phone. They do not protect access or sync online. Use **Continue** to resume, or tap a route to replace that mode’s trip. **Pause → Drivers / Free Drive** switches profile or mode.

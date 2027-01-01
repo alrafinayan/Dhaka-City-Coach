@@ -82,7 +82,7 @@ func service_distance(s: float) -> String:
 
 func services(h,g,p: Vector2):
 	if pins.is_empty(): return
-	h.txt(p+Vector2(398,49),"HOTEL + PUMP    /    Tap a number for distance",16,SERVICE)
+	h.txt(p+Vector2(398,49),"WORKSHOPS   /   Tap a number for distance",16,SERVICE)
 	for i in pins.size():
 		var dot := p+project(route.plazas[i])
 		var marker := p+pins[i]
@@ -95,13 +95,13 @@ func services(h,g,p: Vector2):
 		h.txt(marker+Vector2(0,6),str(i+1),18,h.INK if i==selected else color,1)
 	var q := p+Vector2(637,499)
 	h.panel(Rect2(q,Vector2(410,98)),Color("233545"),16,Color("9a735a"))
-	var title := "HOTEL + PUMP"
+	var title := "GARAGE + HOTEL + PUMP" if route.west else "BUS GARAGE"
 	if selected>=0: title=("NEXT  /  " if selected==upcoming else "")+title+"  "+str(selected+1)
 	h.txt(q+Vector2(18,30),title,16,SERVICE)
 	var label := service_distance(g.s)
-	if selected>=0 and g.roadside.parked(g,selected): label="Parked here"
+	if selected>=0 and (g.roadside.parked(g,selected) if route.west else g.roadside.in_garage(g) and absf(g.s-route.plazas[selected])<7): label="Parked here"
 	h.txt(q+Vector2(18,70),label,23)
-	if selected>=0: h.txt(q+Vector2(391,68),"Diesel  •  Meals",15,h.MUTED,2)
+	if selected>=0: h.txt(q+Vector2(391,68),"Garage 32 m before" if route.west else "5 Tk per 1%",15,h.MUTED,2)
 
 
 func distance_label(m: float) -> String:

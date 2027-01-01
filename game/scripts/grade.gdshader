@@ -53,7 +53,7 @@ void fragment(){
 	float y=dot(src,LUMA);
 	// Keep chroma in traffic lights while rolling off bright pavement and glass.
 	float chroma=max(src.r,max(src.g,src.b))-min(src.r,min(src.g,src.b));
-	float sat=dusk?1.04:(noir?0.99:0.93);
+	float sat=dusk?1.04:(noir?0.99:0.88);
 	vec3 film=mix(vec3(y),src,sat-0.20*smoothstep(0.26,0.9,chroma));
 	float contrast=dusk?1.11:(noir?1.065:1.085);
 	film=(film-0.31)*contrast+0.31;
@@ -62,7 +62,7 @@ void fragment(){
 	film+=shade*smoothstep(0.0,0.16,y)*(1.0-smoothstep(0.18,0.55,y));
 	film+=amber*smoothstep(0.4,0.88,y);
 	vec3 shoulder=max(film-0.73,vec3(0.0));
-	film-=0.98*shoulder*shoulder;
+	film-=0.8*shoulder*shoulder;
 
 
 	if(noir){
@@ -73,7 +73,7 @@ void fragment(){
 		film+=max(0.0,src.r-src.b)*vec3(0.072,0.008,-0.038);
 		film+=max(bloom-vec3(0.43),vec3(0.0))*vec3(0.13,0.094,0.066);
 	}
-	film+=0.19*max(film,vec3(0.0))*(1.0-clamp(film,0.0,1.0));
+	film+=0.11*max(film,vec3(0.0))*(1.0-clamp(film,0.0,1.0));
 	float edge=smoothstep(0.29,0.76,length(p-0.5));
 	COLOR=vec4(clamp(film*(1.0-(noir?0.10:0.058)*edge),0.0,1.0),1.0);
 }
