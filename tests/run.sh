@@ -96,3 +96,6 @@ grep -q 'DRIVER NETWORK PASSED' "$log"
 timeout 30 godot --headless --script ../tests/accounts.gd 2>&1 | tee "$log"
 if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
 grep -q 'ACCOUNT SYNC PASSED' "$log"
+timeout 90 godot --headless --script ../tests/impact_view.gd 2>&1 | tee "$log"
+if grep -Eq 'SCRIPT ERROR:|^ERROR:' "$log"; then exit 1; fi
+grep -q 'IMPACT VIEWS PASSED' "$log"

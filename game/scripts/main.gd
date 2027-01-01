@@ -293,6 +293,7 @@ func switch_map(west: bool, coast := false, inbound := false, city := "dhaka", d
 	sound.west=west
 	bus.suburb=69 if city=='savar-back' else 73 if city=='savar' else -1
 	bus.west=west
+	bus.cabin.set_service(west)
 	bus.livery(bus.skin,custom if bus.skin==3 else null)
 
 func depart(west: bool, start: float, coast := false, inbound := false, city := "dhaka"):
@@ -310,6 +311,7 @@ func depart(west: bool, start: float, coast := false, inbound := false, city := 
 	fare=0
 	clean_metres=0
 	damage=0
+	camera.inspect_left=0
 	bus.dents.restore(bus,[])
 	passengers=0
 	served=0
@@ -527,6 +529,7 @@ func reset_bus():
 	contact=false
 	clearance=INF
 	camera.impact=0
+	camera.inspect_left=0
 	aid=preload("res://scripts/driver_aid.gd").new()
 	ride=preload("res://scripts/ride.gd").new()
 	cruise=false
@@ -568,7 +571,9 @@ func crash(strength: float,side := 0.0,along := 5.2,divider := false):
 	streak=0
 	penalty_delay=1.45
 	var cost := mini(fare,20+roundi(4*strength))
+	var before:=damage
 	damage=mini(100,damage+ceili(strength*1.7))
+	camera.show_hit(side,along,damage-before)
 	bus.dents.impact(bus,strength,side,along)
 	missions.fault()
 	patrol.impact(self,strength,side)

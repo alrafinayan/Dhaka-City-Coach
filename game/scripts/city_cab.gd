@@ -74,8 +74,9 @@ static func draw(h,g):
 	wipers(h,g.bus.phase)
 	var tint := Color(["ffffff","ffdfbf","757f99","ccd6dc","c7d1df"][g.weather.mode])
 	h.draw_texture_rect(FASCIA,Rect2(0,0,1280,720),false,tint)
+	h.draw_texture_rect(preload("res://art/express_trim.svg") if g.route.west else preload("res://art/local_trim.svg"),Rect2(0,0,1280,720),false,tint)
 	# Enamel destination plaque attached to the dash.
-	var dest := "ফার্মগেট" if not g.route.west else ("ঢাকা" if g.route.inbound else ("কক্সবাজার" if g.route.coast else "চাঁপাইনবাবগঞ্জ"))
+	var dest: String={"north":"গাজীপুর","north-back":"উত্তরা","airport":"ফার্মগেট","airport-back":"উত্তরা","savar":"নবীনগর","savar-back":"গাবতলী"}.get(g.route.city,"যাত্রাবাড়ী") if not g.route.west else ("ঢাকা" if g.route.inbound else ("কক্সবাজার" if g.route.coast else "চাঁপাইনবাবগঞ্জ"))
 	var label := "বিআরটিসি" if g.bus.skin==7 else ("নগর সাথী" if g.bus.skin==8 else "গন্তব্য")
 	h.panel(Rect2(342,439,302,36),Color("073c34"),5,Color("f6d587"))
 	h.txt(Vector2(493,465),label+"  •  "+dest,21,Color("fff6d7"),1,h.BN)

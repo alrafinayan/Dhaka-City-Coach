@@ -374,7 +374,7 @@ func _draw():
 	if game.updates.opened:
 		game.updates.render(self)
 		return
-	if game.weather.mode==3 and game.camera.view==1 and not game.camera.rear and not game.paused:
+	if game.camera.inspect_left<=0 and game.weather.mode==3 and game.camera.view==1 and not game.camera.rear and not game.paused:
 		rain_glass()
 	if game.tickets.opened:
 		game.tickets.draw(self,game)
@@ -390,7 +390,12 @@ func _draw():
 		return
 	# Cab style only changes the interior. Instruments stay put when the
 	# driver changes seats, switches cameras or looks behind the bus.
-	if game.camera.rear:
+	if game.camera.inspect_left>0:
+		if not video_mode:
+			var point:=Vector2(ws.x*.5,ws.y*.27)
+			panel(Rect2(point-Vector2(149,22),Vector2(298,44)),INK,14)
+			txt(point+Vector2(0,7),"Damage  +%d%%     /     Total  %d%%"%[game.camera.added_damage,game.damage],19,GOLD,1)
+	elif game.camera.rear:
 		if not video_mode: reversing_aid()
 	elif game.camera.view==1:
 		game.patrol.glass(self)

@@ -112,6 +112,7 @@ func cockpit(h,g):
 	var x := w/2
 	var scale := Vector2(w/1280,y/720)
 	h.draw_texture_rect(FRAME,Rect2(Vector2.ZERO,h.ws),false,Color(["ffffff","ffdeb9","888ea6","d2dfeb","c7d1df"][g.weather.mode]))
+	h.draw_texture_rect(preload("res://art/express_trim.svg") if g.route.west else preload("res://art/local_trim.svg"),Rect2(Vector2.ZERO,h.ws),false,Color(["ffffff","ffdeb9","888ea6","d2dfeb","c7d1df"][g.weather.mode]))
 	h.draw_set_transform(Vector2.ZERO,0,scale)
 	Cab.dial(h,Vector2(524,546),absf(g.speed)*0.018)
 	Cab.dial(h,Vector2(756,546),g.ride.rpm/3000.0)

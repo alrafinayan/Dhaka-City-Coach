@@ -26,7 +26,16 @@ func seat(i: int) -> Vector3:
 	if i>=40: return Vector3(-0.55+(i-40)*0.55,1.94,3.97)
 	return Vector3([-0.989,0.99,-0.535,0.535][i%4],1.94,-2.83+floori(i/4)*0.673)
 
-func _ready():
+var local_bus:=Node3D.new()
+var tour_bus:=Node3D.new()
+
+func set_service(intercity:bool):
+	local_bus.visible=not intercity
+	tour_bus.visible=intercity
+	if intercity and not tour_bus.get_child_count(): build_tour()
+	if not intercity and not local_bus.get_child_count(): build_local()
+
+func build_local():
 	var salon := Batch.new()
 	var fabric:=Batch.new()
 	salon.box(Vector3(0,1.813,0.14),Vector3(2.44,0.031,8.08),Color("3b4545"))
@@ -42,7 +51,7 @@ func _ready():
 		var d:=Vector3.BACK*0.211
 		var c:=p+Vector3.UP*0.081
 		fabric.face(c-w+d,c+w+d,c+w-d,c-w-d,Color.WHITE,uv)
-	fabric.finish(self,"fabric",40).layers=16
+	fabric.finish(local_bus,"fabric",40).layers=16
 	for side in [-1,1]:
 		var pole:=Vector3(0.302*side,1.812,-3.18)
 		salon.beam(pole,pole+Vector3.UP*1.24,0.04,Color("fbb727"))
@@ -58,7 +67,91 @@ func _ready():
 		salon.box(Vector3(side*0.698,2.922,0.38),Vector3(0.037,0.055,7.69),Color("ffe1a9"))
 		for i in 7:
 			salon.box(Vector3(side*1.238,2.38,4.02-i*1.19),Vector3(0.072,1.17,0.135),Color("17596b"))
-	salon.finish(self).layers=16
+	for side in [-1,1]:
+		salon.box(Vector3(side*.754,1.85,.52),Vector3(.72,.06,7.27),Color("313436"))
+		salon.box(Vector3(side*1.201,2.03,.52),Vector3(.04,.43,7.81),Color("535f63"))
+		salon.box(Vector3(side*1.175,2.253,.52),Vector3(.038,.029,7.81),Color("919da3"))
+		for i in 6:
+			salon.box(Vector3(side*.445,3.075,-2.83+i*1.23),Vector3(.073,.02,.94),Color("fff6cf"))
+			salon.box(Vector3(0,3.079,-3+i*1.23),Vector3(1.54,.031,.031),Color("565756"))
+	salon.finish(local_bus).layers=16
+
+func upholstery():
+	# One shared seat shell with a separate moulded headrest and aisle arm.
+	var m=Batch.new()
+	var leather=Color("782b2c")
+	var piping=Color("cd9264")
+	m.rounded(Vector3(0,0,0),Vector3(.445,.15,.473),.066,leather)
+	m.rounded(Vector3(0,.346,.222),Vector3(.44,.708,.125),.058,leather,.05)
+	m.rounded(Vector3(0,.612,.174),Vector3(.355,.196,.151),.072,Color("44272a"),.07)
+	m.rounded(Vector3(0,.647,.154),Vector3(.302,.137,.124),.056,Color("dec9ad"))
+	for k in [-1,1]:
+		m.oval(Vector3(k*.182,.336,.155),Vector3(.041,.31,.07),leather)
+		m.beam(Vector3(k*.15,.088,.127),Vector3(k*.15,.54,.127),.006,piping)
+	m.rounded(Vector3(.214,.208,-.023),Vector3(.043,.056,.396),.02,Color("28242a"))
+	m.box(Vector3(.214,.13,.087),Vector3(.026,.122,.05),Color("6c6660"))
+	var seats=MultiMesh.new()
+	seats.transform_format=MultiMesh.TRANSFORM_3D
+	seats.mesh=m.bake()
+	seats.instance_count=42
+	for i in 42:
+		var p=seat(i)
+		seats.set_instance_transform(i,Transform3D(Basis.IDENTITY,p))
+	var group=MultiMeshInstance3D.new()
+	group.multimesh=seats
+	group.layers=16
+	group.visibility_range_end=48
+	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	group.material_override=Batch.material("solid")
+	tour_bus.add_child(group)
+
+func build_tour():
+	var salon := Batch.new()
+	var fabric:=Batch.new()
+	var lamps:=Batch.new()
+	upholstery()
+	salon.box(Vector3(0,1.813,.14),Vector3(2.44,.031,8.08),Color("34272a"))
+	salon.box(Vector3(0,1.837,.31),Vector3(.568,.015,7.96),Color("67212b"))
+	salon.box(Vector3(0,3.074,.4),Vector3(2.49,.058,8.2),Color("ccbda8"))
+	salon.box(Vector3(0,3.025,.4),Vector3(.52,.052,8.2),Color("432627"))
+	for i in 42:
+		var p:=seat(i)
+		fabric.trim(p+Vector3(0,.308,.153),.308,.434,Rect2(0,0,1,1),PI)
+		fabric.trim(p+Vector3(0,.315,.291),.369,.494,Rect2(0,0,1,1))
+		var w:=Vector3.RIGHT*.177
+		var d:=Vector3.BACK*.181
+		var c:=p+Vector3.UP*.081
+		fabric.face(c-w+d,c+w+d,c+w-d,c-w-d,Color.WHITE)
+	fabric.finish(tour_bus,"fabric",40).layers=16
+	for side in [-1,1]:
+		salon.box(Vector3(side*.286,1.843,.28),Vector3(.018,.014,8),Color("c09869"))
+		salon.box(Vector3(side*.923,2.961,.49),Vector3(.651,.154,7.89),Color("633536"))
+		salon.box(Vector3(side*.598,2.994,.49),Vector3(.044,.087,7.89),Color("c4986f"))
+		salon.box(Vector3(side*.902,2.883,.49),Vector3(.568,.024,7.89),Color("c6b5a2"))
+		lamps.box(Vector3(side*.273,3.013,.43),Vector3(.026,.016,7.93),Color("ffe3b6"))
+		lamps.box(Vector3(side*.604,2.911,.49),Vector3(.025,.017,7.89),Color("ffb77a"))
+		for n in 10:
+			var z=-2.83+.673*n
+			salon.box(Vector3(side*.804,2.864,z),Vector3(.288,.023,.174),Color("665954"))
+			for j in [-1,1]:
+				salon.oval(Vector3(side*.804+.069*j,2.85,z),Vector3(.045,.012,.045),Color("221f25"))
+			lamps.box(Vector3(.12*side,2.994,z),Vector3(.044,.015,.43),Color("ffdab1"))
+		for i in 7:
+			var z=4.02-i*1.19
+			salon.box(Vector3(side*1.238,2.38,z),Vector3(.072,1.17,.135),Color("41272c"))
+			for j in 8:
+				var q=Vector3(side*(1.174+.014*(j%2)),2.234,z+(j-3.5)*.019)
+				var col=Color("902331") if j%2 else Color("541a28")
+				salon.beam(q,q+Vector3(side*.02,.65,(j-3.5)*.089),.055,col)
+				salon.beam(q,q+Vector3(0,-.27,(j-3.5)*.021),.042,col)
+			salon.box(Vector3(side*1.152,2.234,z),Vector3(.041,.055,.188),Color("cf9554"))
+	lamps.finish(tour_bus,"light",38).layers=16
+	salon.finish(tour_bus).layers=16
+
+func _ready():
+	add_child(local_bus)
+	add_child(tour_bus)
+	set_service(false)
 	var driver := Batch.new()
 	driver.box(Vector3(0.53,2.036,-3.362),Vector3(0.54,0.811,0.128),NAVY)
 	driver.oval(Vector3(0.53,2.02,-3.577),Vector3(0.257,0.322,0.181),NAVY)

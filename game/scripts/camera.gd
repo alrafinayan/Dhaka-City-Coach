@@ -39,7 +39,32 @@ func _ready():
 	far=375
 	fov=62
 
+# A temporary exterior shot leaves the selected view and orbit angles intact.
+const INSPECT_SECONDS=2.2
+var inspect_left:=0.0
+var hit_side:=1.0
+var hit_z:=0.0
+var added_damage:=0
+
+func show_hit(side:float,along:float,delta_damage:int):
+	if inspect_left>0: return
+	inspect_left=INSPECT_SECONDS
+	hit_side=-1.0 if side<0 else 1.0
+	hit_z=clampf(-along,-5.2,5.2)
+	added_damage=delta_damage
+
+func inspect_hit(frame:Transform3D):
+	var u:=smoothstep(0,1,1.0-inspect_left/INSPECT_SECONDS)
+	var angle:=lerpf(.35,1.32,u) if absf(hit_z)>3 else lerpf(1.0,2.12,u)
+	var focus:=Vector3(.71*hit_side,1.38,hit_z*.78)
+	var offset:=Vector3(hit_side*sin(angle)*5.8,2.1+sin(u*PI)*1.65,cos(angle)*signf(hit_z if hit_z!=0 else 1.0)*6)
+	global_position=frame*(focus+offset)
+	look_at(frame*focus)
+	fov=lerpf(56,47,u)
+	reset=true
+
 func change(idx: int):
+	inspect_left=0
 	view=idx%MODES.size()
 	if view==7: film_time=0
 	near=0.10 if view in [1,6] else 0.35
@@ -50,6 +75,12 @@ func tick(dt: float, bus: Node3D, controls: Controls, speed: float):
 	var target := frame*Vector3(0.42,1.15,-4.15)
 	var eye := frame*Vector3(2.6,4.78,15.38)
 	fov=54.0+minf(4,absf(speed)*0.18)
+	inspect_left=maxf(0,inspect_left-dt)
+	if inspect_left>0:
+		for layer in [2,3,4]: set_cull_mask_value(layer,true)
+		inspect_hit(frame)
+		controls.orbit_delta=Vector2.ZERO
+		return
 	set_cull_mask_value(2,view!=1)
 	set_cull_mask_value(3,view!=1)
 	set_cull_mask_value(4,view!=1 or hands)
@@ -98,7 +129,7 @@ func tick(dt: float, bus: Node3D, controls: Controls, speed: float):
 			look_at(frame*Vector3(0,0,-5),-frame.basis.z)
 		6:
 			fov=75
-			global_position=frame*Vector3(-0.18,2.731,-4.818)
+			global_position=frame*Vector3(0,2.643,-3.29)
 			look_at(frame*Vector3(0,2.26,0.45),frame.basis.y)
 		7:
 			film(dt,frame)

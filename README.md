@@ -10,6 +10,8 @@ Drive from Mirpur 10 to Jatrabari or run an intercity service between Dhaka and 
 
 ## Version 1.43.0
 
+Switch to Passenger cabin to see local seating or express coach curtains and overhead lighting. After a collision, the camera shows the impact side for 2.2 seconds and returns to the selected view.
+
 Look for different diesel trains on the Chapai and Cox’s Bazar roads, rice fields, village homes and new Savar storefronts. This release also updates the touring cab, traffic, visible damage, paid repairs and boarding fares. The APK uses offline profiles. Optional account server setup is documented in backend/README.md. New environment and vehicle textures include AI-generated artwork.
 
 ## Version 1.40.0
