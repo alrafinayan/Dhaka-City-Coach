@@ -1,14 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 320 320">
 <defs>
-<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#767779"/><stop offset=".23" stop-color="#48494b"/><stop offset=".55" stop-color="#333436"/><stop offset="1" stop-color="#1b1d20"/></linearGradient>
-</defs>
-<path fill="#343538" stroke="#161719" stroke-width="6" d="M22 136Q157 107 298 142V183Q218 183 207 213L207 283H117L110 211Q104 184 20 181Z"/>
-<path fill="#46474a" stroke="#191a1d" stroke-width="3" d="M56 151L98 142L102 182L57 171ZM220 143L263 150L265 171L219 184Z"/>
-<path stroke="#292a2c" fill="none" stroke-width="2" d="M75 148V174M58 162L98 165M243 148V175M222 165L264 161"/>
-<path fill="#292a2c" stroke="#1c1d1e" stroke-width="4" d="M106 132Q108 116 127 116L199 118Q222 120 219 139L207 213Q202 227 186 229H136Q116 228 114 209Z"/>
-<path fill="#434446" stroke="#5f6063" stroke-width="4" d="M114 132Q115 121 129 121H197Q211 124 211 137L204 195Q201 204 191 204H134Q122 203 121 191Z"/>
-<path d="M121 143Q118 125 134 125H191" fill="none" stroke="#85868a" stroke-width="3"/>
-<circle cx="160" cy="160" r="138" stroke="#151618" stroke-width="28" fill="none"/>
-<circle cx="160" cy="160" r="139" stroke="url(#rim)" stroke-width="18" fill="none"/>
-<path fill="none" stroke="#999a9c" stroke-width="2" d="M18 126A146 146 0 0 1 286 84"/>
+<linearGradient id="hide" x2="0" y2="1"><stop stop-color="#505258"/><stop offset=".18" stop-color="#25272c"/><stop offset=".49" stop-color="#15161a"/><stop offset=".84" stop-color="#292a30"/><stop offset="1" stop-color="#101116"/></linearGradient>
+<linearGradient id="alloy" x2=".2" y2="1"><stop stop-color="#666d74"/><stop offset=".26" stop-color="#f3f4f1"/><stop offset=".48" stop-color="#919aa3"/><stop offset=".57" stop-color="#4a535c"/><stop offset=".9" stop-color="#cfd4da"/><stop offset="1" stop-color="#545961"/></linearGradient>
+<linearGradient id="pad" x2=".15" y2="1"><stop stop-color="#515258"/><stop offset=".25" stop-color="#32343a"/><stop offset="1" stop-color="#15161c"/></linearGradient>
+<radialGradient id="rim"><stop offset=".74" stop-color="#07080a"/><stop offset=".794" stop-color="#494c51"/><stop offset=".845" stop-color="#16171b"/><stop offset=".911" stop-color="#25272c"/><stop offset=".985" stop-color="#08090c"/></radialGradient>
+<g id="wing">
+<path d="M16 98Q25 119 63 121L121 118 137 222Q96 194 53 185L19 197Z" fill="url(#hide)" stroke="#0a0b0f" stroke-width="3"/>
+<path d="M33 133L114 130 113 201Q80 182 34 174L35 165 94 175 92 143 35 140Z" fill="url(#alloy)"/>
+<path d="M42 140H97L94 177 43 165Z" fill="#101218" stroke="#55585c"/>
+<path d="M45 143H67V154H45ZM70 143H93V154H70ZM45 156H67V167L46 163ZM70 156H92V172L70 168Z" fill="url(#pad)"/>
+<path d="M53 149H60M56 146V152M78 149H86M54 160H59M78 162H85" stroke="#dcefed" stroke-width="1.6"/>
+</g></defs>
+<path d="M107 186L129 302H191L213 186Z" fill="url(#hide)" stroke="#090b10" stroke-width="3"/>
+<path d="M119 196L140 292H180L201 196Z" fill="url(#alloy)"/>
+<path d="M133 202L147 274H173L187 202Z" fill="#101318"/>
+<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#wing"/>
+<use transform="translate(320 0) scale(-1 1)" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#wing"/>
+<circle cx="160" cy="160" r="140" stroke="#08090d" stroke-width="37" fill="none"/>
+<circle cx="160" cy="160" r="140" stroke="url(#hide)" stroke-width="33" fill="none"/>
+<circle cx="160" cy="160" r="139" stroke="url(#rim)" stroke-width="29" fill="none" opacity=".6"/>
+<circle cx="160" cy="160" r="128" stroke="#b4a485" stroke-width="1.4" stroke-dasharray="3 3" fill="none"/>
+<path d="M14 133A149 149 0 0 1 306 133" fill="none" stroke="#fff" stroke-opacity=".19" stroke-width="2"/>
+<path d="M154 4H166V36H154Z" fill="#dfaa48"/>
+<path d="M94 136Q96 115 117 110Q160 102 203 110Q224 115 226 136L212 201Q210 215 192 220L128 220Q110 215 108 201Z" fill="url(#alloy)" stroke="#101319" stroke-width="4"/>
+<path d="M98 135Q98 109 160 109T222 135L208 198Q206 213 190 214H130Q114 213 112 198Z" fill="url(#pad)" stroke="#111216" stroke-width="3"/>
+<circle cx="160" cy="160" r="31" fill="url(#alloy)"/><circle cx="160" cy="160" r="28" fill="#121820"/>
+<path d="M148 202H172" stroke="#909496" stroke-width="2"/>
 </svg>

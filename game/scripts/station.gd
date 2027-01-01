@@ -106,15 +106,21 @@ static func advance_sign(c,s:float,id:int):
 	c.blocks.frame=Transform3D.IDENTITY
 	c.wayfinding.frame=Transform3D.IDENTITY
 
+# Keep bilingual labels tied to the actual stop order in either direction.
+static func place_id(r,s:float,ahead:=false)->int:
+	var base:int=(31 if r.coast else 17) if r.west else {"north":56,"airport":62,"savar":69}.get(r.city.trim_suffix("-back"),0)
+	var index:=0
+	for i in r.stops.size():
+		if ahead:
+			index=i
+			if r.stops[i].s>=s: break
+		elif absf(r.stops[i].s-s)<absf(r.stops[index].s-s): index=i
+	if r.inbound or r.city.ends_with("-back"): index=r.stops.size()-1-index
+	return base+index
+
 static func wayfind(c,s:float):
 	var r=c.route
-	var id:=31 if r.coast else (17 if r.west else 0)
-	for i in r.stops.size():
-		if absf(r.stops[i].s-s)<0.1:
-			if r.city!="dhaka":
-				id={"north":56,"airport":62,"savar":69}[r.city.trim_suffix("-back")]
-			id+=r.stops.size()-1-i if r.inbound or r.city.ends_with("-back") else i
-			break
+	var id:=place_id(r,s)
 	var b=c.blocks
 	for z in [-1.1,3.91]:
 		b.box(Vector3(-7.46,2.69,z),Vector3(0.16,5.13,0.16),STEEL)

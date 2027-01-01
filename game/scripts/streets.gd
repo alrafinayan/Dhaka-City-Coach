@@ -8,7 +8,52 @@ static var prototypes:={}
 var groups:={}
 var rng:=RandomNumberGenerator.new()
 
+# Per-chunk spatial index of the road surface, including opposite lanes,
+# shoulders, lay-bys and branch roads. Conservative at sharp bends.
+var exclusion:Dictionary={}
+
+func reserve_disk(point:Vector3,radius:float):
+	var centre:=Vector2(point.x,point.z)
+	var size:=Vector2.ONE*(radius+14)
+	var lo:=Vector2i(((centre-size)/32).floor())
+	var hi:=Vector2i(((centre+size)/32).floor())
+	for x in range(lo.x,hi.x+1):
+		for y in range(lo.y,hi.y+1):
+			var key:=Vector2i(x,y)
+			if not exclusion.has(key): exclusion[key]=PackedVector3Array()
+			exclusion[key].append(Vector3(point.x,radius,point.z))
+
+func reserve_road(r,start:float,stop:float):
+	exclusion.clear()
+	for s in range(maxi(-160,int(start)-240),mini(int(r.length)+6,int(stop)+240),6):
+		var w:float=r.half(s)
+		var left:float=w+maxf(r.verge(s),r.bay_width(s))
+		var right:float=3*w+r.median(s)+r.verge(s) if r.west else w+8.2
+		var radius:float=(left+right)*.5
+		reserve_disk(r.pose(s,(right-left)*.5).origin,sqrt(radius*radius+9)+.65)
+	if r.west: return
+	for key in range(floori(start/200)-1,floori(stop/200)+2):
+		for f in r.chunks.get(key,[]):
+			if f.kind=="junction":
+				var p:Vector3=r.center(f.s)
+				for ll in f.branches:
+					var v:Vector3=r.local(ll)-p
+					for j in range(0,mini(66,ceili(v.length())),5): reserve_disk(p+v.normalized()*j,4.9)
+			elif f.kind in ["flyover","metro"]:
+				var a:Vector3=r.local(f.geo.coordinates[0])
+				var b:Vector3=r.local(f.geo.coordinates[1])
+				for j in range(0,ceili(a.distance_to(b)),6): reserve_disk(a+a.direction_to(b)*j,6.0)
+
+func clear_of_road(p:Vector3,radius:float)->bool:
+	var key:=Vector2i(floori(p.x/32),floori(p.z/32))
+	if not exclusion.has(key): return true
+	for disk in exclusion[key]:
+		var gap:float=disk.y+radius
+		if (disk.x-p.x)*(disk.x-p.x)+(disk.z-p.z)*(disk.z-p.z)<gap*gap: return false
+	return true
+
 func add(tag:String,t:Transform3D,col:=Color.WHITE):
+	if tag=="grove" and not clear_of_road(t.origin,4.85*maxf(t.basis.x.length(),t.basis.z.length())): return
 	if not groups.has(tag): groups[tag]=[]
 	groups[tag].append([t,col])
 
@@ -64,9 +109,9 @@ func populate(c,s:float):
 			add("parked",t*Transform3D(Basis(Vector3.UP,0.025 if side<0 else PI-0.043),p),Color(["e9e5d8","8aadb3","b55c48","639081"][rng.randi()%4]))
 			c.shade.frame=t
 			c.shade.patch(p+Vector3.UP*0.036,Vector2(3.2,5.5),0.95)
-		if int(s)%40==0:
+		if int(s)%40==0 and t.origin.y<.25:
 			var a:=t*Transform3D(Basis(Vector3.UP,-side*PI*0.5),Vector3(edge+side*7.95,4.92,1))
-			add("banner",a)
+			if clear_of_road(a.origin,2.2): add("banner",a)
 			c.blocks.frame=t
 			c.blocks.box(Vector3(edge+side*8.05,5.27,1),Vector3(0.16,1.53,3.93),Color("2c403e"))
 			c.blocks.box(Vector3(edge+side*8.1,2.32,1),Vector3(0.105,4.73,0.105),Color("324649"))

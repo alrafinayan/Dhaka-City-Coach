@@ -8,6 +8,10 @@ Drive from Mirpur 10 to Jatrabari or run an intercity service between Dhaka and 
 
 **আগের সংস্করণ থেকে আপডেট** — v1.38.0-তে **Pause → Updates** খুলে `alrafinayan/Dhaka-City-Coach` লিখুন। **Save and check → Download → Install** চাপুন। v1.39.0 থেকে ঠিকানা দেওয়া আছে।
 
+## Version 1.44.0
+
+Pause → FPS cycles between Auto and fixed 30, 60 or 90 FPS targets. Adaptive effects and memory protection remain enabled. Device refresh, temperature and workload limit actual FPS. The red double-decker has a dedicated body. The coach now uses lens-aligned headlights, matching steering wheels and persistent windshield damage. Repair the bus at a garage. Bridge signs use the active route and tree placement checks the road surface.
+
 ## Version 1.43.0
 
 Switch to Passenger cabin to see local seating or express coach curtains and overhead lighting. After a collision, the camera shows the impact side for 2.2 seconds and returns to the selected view.

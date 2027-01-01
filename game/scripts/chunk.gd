@@ -84,6 +84,7 @@ func begin(map: Route, id: int):
 	segment=-168 if id==0 else start
 	street=-160 if id==0 else int(start)
 	source=route.chunks.get(id,[])
+	instances.reserve_road(route,start,stop)
 	if route.west:
 		for at in route.plazas:
 			if at-32>=start and at-32<stop: workshop(at-32)
@@ -321,7 +322,7 @@ func streetscape(s: float):
 		if int(s)%120==40:
 			tong(Vector3(-w-5.8,0,0))
 		if int(s)%400==80:
-			direction_sign(s,14 if s<6114 else 13 if s<11799 else 12)
+			direction_sign(s,0)
 	for side in [-1,1]:
 		if side<0 and at_station(s): continue
 		if side>0 and s<8700:
@@ -382,7 +383,13 @@ func direction_sign(s:float,id:int):
 		blocks.box(foot+Vector3.UP*1.8,Vector3(0.102,3.68,0.102),Color("637172"))
 		blocks.box(foot+Vector3.UP*0.25,Vector3(0.245,0.5,0.245),CONCRETE)
 	blocks.box(Vector3(x,height,0.1),Vector3(width+0.09,width*0.25+0.09,0.105),INK)
-	batch.board(Vector3(x,height,0.17),width,width*0.25,id)
+	if route.west:
+		batch.board(Vector3(x,height,0.17),width,width*0.25,id)
+	else:
+		var station=preload("res://scripts/station.gd")
+		wayfinding.frame=blocks.frame
+		station.sign_face(wayfinding,Vector3(x,height,.17),width,station.place_id(route,s,true))
+		wayfinding.frame=Transform3D.IDENTITY
 
 func median_garden(s: float,base: Transform3D):
 	for j in 5:
@@ -471,6 +478,7 @@ func market(p: Vector3, side: int):
 	shade.patch(front+Vector3.UP*0.042,Vector2(6,width*1.25),0.72)
 
 func leaf_card(p: Vector3, w: float, h: float, col: Color):
+	if not instances.clear_of_road(trees.frame*p,w*.5): return
 	var u := Vector3.UP*h*0.5
 	for j in 2:
 		var a := j*PI/2+0.42+0.12*sin(p.z*1.57+p.x)
@@ -490,6 +498,7 @@ func canopy_shadow(p:Vector3,h:float,style:int):
 # Crossed, slightly curved crown planes share a root. Extra height below
 # the canopy lets the road pass under the foliage. No per-tree nodes.
 func rain_tree(root:Vector3,h:float,width:float,phase:float):
+	if not instances.clear_of_road(trees.frame*root,width*.565+1.35): return
 	var joint:=root-Vector3.UP*0.12
 	for j in 2:
 		var angle:=phase*0.253+j*1.571
@@ -517,6 +526,7 @@ func tree(p: Vector3, style: int):
 		var phase:=p.x*0.89+p.z+blocks.frame.origin.z*0.26
 		rain_tree(p,h*(1.28+0.18*cos(phase)),h*(1.09+0.22*sin(phase)),phase)
 		return
+	if not instances.clear_of_road(blocks.frame*p,4.9): return
 	var top := p+Vector3.UP*h
 	blocks.beam(p,top,0.26 if style!=2 else 0.49,Color("53493c"))
 	if absf(p.y)<1:
@@ -779,18 +789,10 @@ func overpass(s: float,w: float):
 			blocks.beam(top+r,bottom+r,0.112,teal)
 			for j in 9:
 				detail.box(top.lerp(bottom,j/8.0)+r-Vector3.UP*0.61,Vector3(0.089,1.26,0.088),teal)
-	if route.west:
-		boards.frame=base
-		boards.board(Vector3(0,6.77,1.88),8.6,1.8,route.destination(s))
-	elif route.city.begins_with("savar"):
-		var nearest:=0
-		for i in route.stops.size():
-			if absf(route.stops[i].s-s)<absf(route.stops[nearest].s-s): nearest=i
-		wayfinding.frame=base
-		preload("res://scripts/station.gd").sign_face(wayfinding,Vector3(0,6.87,1.88),7.68,73-nearest if route.city.ends_with("-back") else 69+nearest)
-		wayfinding.frame=Transform3D.IDENTITY
-	else:
-		signs.board(Vector3(0,6.77,1.88),8.6,1.8,14 if s<6114 else 13 if s<11799 else 12)
+	var station=preload("res://scripts/station.gd")
+	wayfinding.frame=base
+	station.sign_face(wayfinding,Vector3(0,6.87,1.88),7.68,station.place_id(route,s))
+	wayfinding.frame=Transform3D.IDENTITY
 	for j in 4:
 		bulbs.box(Vector3(4-span*0.75+j*span*0.5,8.94,0),Vector3(1.4,0.15,0.4),Color("fff2c1"))
 	shade.patch(Vector3(4,0.056,0),Vector2(span*2.66,9),0.76)

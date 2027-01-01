@@ -667,8 +667,16 @@ func drive(c: Vehicle, dt: float):
 			var strength := maxf(1.5,Vector2(closing.x,closing.z).dot(normal))
 			if strength>hit:
 				hit=strength
-				hit_side=clampf((c.x-player_x)/1.3,-1,1)
-				hit_along=clampf(c.s-player_s,-5.3,5.3)
+				# Resolve the contact in the player's rotated frame, including reversing.
+				var local:=coach_frame.affine_inverse()*c.position
+				var right:=Vector2(coach_frame.basis.x.x,coach_frame.basis.x.z)
+				var forward:=Vector2(-coach_frame.basis.z.x,-coach_frame.basis.z.z)
+				if absf(normal.dot(right))>absf(normal.dot(forward)):
+					hit_side=signf(normal.dot(right))
+					hit_along=clampf(-local.z,-4.27,4.27)
+				else:
+					hit_side=clampf(local.x/1.3,-1,1)
+					hit_along=5.2*signf(normal.dot(forward))
 			c.reaction=1.6
 			horn=true
 			c.brake_time=6.0 if strength>=preload("res://scripts/patrol.gd").HEAVY_IMPACT else 0.64

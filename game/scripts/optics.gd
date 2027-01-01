@@ -16,7 +16,7 @@ var under:=0
 var healthy:=0
 
 func feedback(g,rate:float):
-	var goal:=60 if level==2 else 30
+	var goal:int=g.frame_target()
 	under=under+1 if rate<goal*0.91 else 0
 	healthy=healthy+1 if rate>=goal*0.98 else 0
 	if (under>=2 and economy<2) or (healthy>=15 and economy>0):

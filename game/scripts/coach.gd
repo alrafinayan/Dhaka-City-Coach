@@ -41,6 +41,9 @@ var door_slide := 0.0
 var wiping := false
 var phase := 0.0
 var lamps := 0
+var projector:ShaderMaterial
+var last_beam:=-1
+var standard_head:MeshInstance3D
 var signal_mode := 0
 var mirror_views := []
 var mirror_clock := 0.0
@@ -52,11 +55,13 @@ var cabin := preload("res://scripts/cabin.gd").new()
 
 func _ready():
 	var body := Batch.new()
+	body.flexible=true
 	var tint := Batch.new()
 	var glazing := Batch.new()
 	var chrome := Batch.new()
 	var brake := Batch.new()
 	var glow := Batch.new()
+	var standard:=Batch.new()
 	var shadow := Batch.new()
 	var trim := Batch.new()
 	shadow.patch(Vector3(0,0.046,0),Vector2(3.45,11.9),1.0)
@@ -204,13 +209,13 @@ func _ready():
 			var bulb:=socket+Vector3(side*(k-0.5)*0.222,0.033*k,-0.05)
 			chrome.oval(bulb,Vector3(0.093,0.083,0.022),METAL,12)
 			body.oval(bulb+Vector3.FORWARD*0.014,Vector3(0.077,0.067,0.022),Color("204052"),12)
-			glow.oval(bulb+Vector3.FORWARD*0.033,Vector3(0.057,0.055,0.009),Color("effaff"),10)
+			standard.oval(bulb+Vector3.FORWARD*0.033,Vector3(0.057,0.055,0.009),Color("effaff"),10)
 		var drl:=Vector3(side*0.48,0.817,-5.46)
 		var corner:=Vector3(side*1.04,0.792,-5.46)
 		chrome.beam(drl,corner,0.017,Color("d5eeff"))
 		chrome.beam(corner,Vector3(side*1.207,1.18,-5.413),0.017,Color("d5eeff"))
-		glow.beam(drl,corner,0.026,Color("f1faff"))
-		glow.beam(corner,Vector3(side*1.207,1.18,-5.413),0.026,Color("edfaff"))
+		standard.beam(drl,corner,0.026,Color("f1faff"))
+		standard.beam(corner,Vector3(side*1.207,1.18,-5.413),0.026,Color("edfaff"))
 		body.box(Vector3(side*0.915,0.554,-5.388),Vector3(0.39,0.138,0.055),DARK)
 		chrome.oval(Vector3(side*0.994,0.556,-5.429),Vector3(0.06,0.055,0.021),METAL)
 		var arm := Batch.new()
@@ -372,6 +377,8 @@ func _ready():
 	tint.finish(self,"glass")
 	brakes=brake.finish(self,"light")
 	front=glow.finish(self,"light")
+	standard_head=standard.finish(self,"light")
+	for lights in [front,standard_head,brakes]: lights.set_meta("crumple",true)
 	beam=SpotLight3D.new()
 	add_child(beam)
 	beam.position=Vector3(0,1.4,-5.46)
@@ -396,7 +403,9 @@ func livery(id: int, texture: Texture2D = null):
 	add_child(paint)
 	tags.clear()
 	skin=id
-	front.position=Vector3(0,0.197,-0.141) if id==0 else Vector3.ZERO
+	standard_head.visible=lamps>0 and id!=0
+	projector=null
+	last_beam=-1
 	var idx := id%3
 	var palette: Array=COLORS if west else PAINT
 	var municipal := id in [7,8]
@@ -414,8 +423,14 @@ func livery(id: int, texture: Texture2D = null):
 	var stripe := Color("ffc43c") if id==4 else Color(palette[idx][1])
 	var band := Batch.new()
 	var logos := Batch.new()
+	for skin_mesh in [band,logos,art]: skin_mesh.flexible=true
 	if id==0:
-		preload("res://scripts/frontage.gd").attach(paint,true)
+		var face=preload("res://scripts/frontage.gd").attach(paint,true)
+		projector=ShaderMaterial.new()
+		projector.shader=preload("res://scripts/projector.gdshader")
+		projector.set_shader_parameter("atlas",preload("res://art/fronts.png"))
+		projector.set_shader_parameter("beam_level",float(lamps))
+		face.material_override=projector
 		for side in [-1,1]:
 			var axle=wheels[1 if side<0 else 3].duplicate()
 			paint.add_child(axle)
@@ -545,8 +560,11 @@ func livery(id: int, texture: Texture2D = null):
 	if urban: art.finish(paint,"district")
 	if river: art.finish(paint,"local" if municipal else "delta")
 	band.finish(paint,"paint").set_meta("crumple",true)
-	dents.refresh(self)
 	logos.finish(paint,("cox_home" if coast else "chapai_home") if inbound else "coast" if coast else "west" if west else "sign")
+	for surface in paint.get_children():
+		if surface is MeshInstance3D and surface.mesh and surface.mesh.get_surface_count()>0 and surface not in tags:
+			surface.set_meta("crumple",true)
+	dents.refresh(self)
 
 var distance_scale := 1.0
 
@@ -575,6 +593,10 @@ func tick(dt: float, speed: float, turn: float, braking: bool):
 	door.position.x=-1.343-0.15*sin(door_slide*PI*0.5)
 	brakes.visible=braking
 	front.visible=lamps>0
+	standard_head.visible=lamps>0 and skin!=0
+	if projector and last_beam!=lamps:
+		projector.set_shader_parameter("beam_level",float(lamps))
+		last_beam=lamps
 	beam.visible=lamps>0
 	beam.spot_range=69 if lamps==2 else 38
 	beam.spot_angle=29 if lamps==2 else 39

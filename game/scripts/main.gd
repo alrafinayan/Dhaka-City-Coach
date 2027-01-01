@@ -81,6 +81,15 @@ var free_drive:=false
 var driver_selected:=false
 @onready var account=get_node("/root/Accounts")
 
+const FPS_LIMITS=[0,30,60,90]
+var fps_lock:=0
+
+func frame_target()->int:
+	return fps_lock if fps_lock else (30 if reduced else 60)
+
+func apply_frame_limit():
+	Engine.max_fps=frame_target()
+
 func _ready():
 	driver_selected=Engine.has_meta("driver_slot")
 	free_drive=Engine.get_meta("free_drive",false)
@@ -99,7 +108,7 @@ func _ready():
 		protection=session.last in ["boot","safe","driving"]
 	get_tree().auto_accept_quit=false
 	get_tree().quit_on_go_back=false
-	Engine.max_fps=30
+	apply_frame_limit()
 	get_viewport().size_changed.connect(scale_view)
 	controls.calibrate()
 	scale_view()
@@ -193,7 +202,7 @@ func protect():
 	session.mark("safe")
 	reduced=true
 	protection=true
-	Engine.max_fps=30
+	apply_frame_limit()
 	scale_view()
 	checkpoint.save(self)
 	notify_driver("Reduced detail to keep the drive smooth",3)
@@ -500,6 +509,12 @@ func action(key: String):
 			var id: int=sequence[(sequence.find(bus.skin)+1)%sequence.size()]
 			bus.livery(id,custom if id==3 else null)
 		"Custom": pick_skin()
+		"FrameRate":
+			fps_lock=FPS_LIMITS[(FPS_LIMITS.find(fps_lock)+1)%FPS_LIMITS.size()]
+			apply_frame_limit()
+			optics.under=0
+			optics.healthy=0
+			checkpoint.save(self)
 		"Quality":
 			optics.economy=0
 			optics.healthy=0
@@ -516,7 +531,7 @@ func action(key: String):
 			session.mark("safe" if protection else "driving")
 			slow_time=0
 			scale_view()
-			Engine.max_fps=30 if reduced else 60
+			apply_frame_limit()
 
 func reset_bus():
 	bus.prime_mirrors()

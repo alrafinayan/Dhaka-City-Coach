@@ -3,6 +3,7 @@ extends RefCounted
 # A single indexed surface per material and LOD. The frame lets callers work in
 # local metres even when hundreds of props share one chunk mesh.
 var frame := Transform3D.IDENTITY
+var flexible:=false
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()
 var uv := PackedVector2Array()
@@ -90,6 +91,25 @@ static func material(kind: String) -> Material:
 	return m
 
 func face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, rect := Rect2(0,0,1,1)):
+	# Only player body panels need intermediate vertices to dent between corners.
+	if flexible and minf(a.y,d.y)<1.9 and maxf(a.y,d.y)>.3 and (absf(a.x)>1.18 or absf(a.z)>5):
+		var along:=a.distance_to(b)
+		var height:=a.distance_to(d)
+		if along>1.08 and height>.05 and absf(a.y-b.y)<.12 and absf(a.y-d.y)>.04:
+			var nx:=ceili(along/.35)
+			var ny:=ceili(height/.42)
+			flexible=false
+			for j in ny:
+				var v:=float(j)/ny
+				var t:=float(j+1)/ny
+				for k in nx:
+					var l:=float(k)/nx
+					var r:=float(k+1)/nx
+					face(a.lerp(d,v).lerp(b.lerp(c,v),l),a.lerp(d,v).lerp(b.lerp(c,v),r),
+						a.lerp(d,t).lerp(b.lerp(c,t),r),a.lerp(d,t).lerp(b.lerp(c,t),l),col,
+						Rect2(rect.position+rect.size*Vector2(l,1-t),rect.size/Vector2(nx,ny)))
+			flexible=true
+			return
 	var i := verts.size()
 	var normal := (frame.basis * (b-a).cross(d-a)).normalized()
 	verts.append_array(PackedVector3Array([frame*a,frame*b,frame*c,frame*d]))

@@ -71,3 +71,4 @@ static func attach(parent:Node3D,bus:bool,offset:=0.0):
 	panel.position.z=-offset
 	panel.visibility_range_end=0 if bus else 100
 	parent.add_child(panel)
+	return panel

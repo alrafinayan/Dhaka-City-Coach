@@ -11,7 +11,7 @@ const GOLD := Color("ffc24c")
 const SNOW := Color("f5f9f8")
 const RED := Color("ff7866")
 const LINE := Color("d7ebf32d")
-const WHEEL := preload("res://art/wheel.png")
+const WHEEL := preload("res://art/city_steering.svg")
 const GAS := preload("res://art/gas.png")
 const BRAKE := preload("res://art/brake.png")
 var edge := 20.0
@@ -103,8 +103,7 @@ func button(id: String, r: Rect2, label: String, on := false, symbol := false):
 
 func horn_pad(p: Vector2,radius: float):
 	var held: bool=game.controls.down("Horn")
-	draw_circle(p,radius,Color("0d191f") if not held else Color("0c5646"))
-	draw_circle(p,radius-2,LIME if held else Color("829298"),false,2,true)
+	if held: draw_circle(p,radius*.78,Color("0c5646dd"))
 	icon("Horn",p,LIME if held else SNOW)
 	draw_set_transform(Vector2.ZERO)
 
@@ -284,7 +283,7 @@ func settings():
 		return
 	button("Mode",Rect2(p+Vector2(38,117),Vector2(218,58)),game.controls.MODES[game.controls.mode],true)
 	button("Calibrate",Rect2(p+Vector2(273,117),Vector2(218,58)),"Calibrate tilt")
-	button("Quality",Rect2(p+Vector2(509,117),Vector2(221,58)),"Low  /  30 fps" if game.protection else ("Medium  /  30 fps" if game.reduced else "High  /  60 fps"))
+	button("Quality",Rect2(p+Vector2(509,117),Vector2(221,58)),"Graphics   /   "+("Low" if game.protection else ("Medium" if game.reduced else "High")))
 	txt(p+Vector2(39,216),"Tilt sensitivity",18,MUTED)
 	slider=Rect2(p+Vector2(236,185),Vector2(416,50))
 	zones.Slider=slider
@@ -293,8 +292,9 @@ func settings():
 	draw_circle(slider.position+Vector2(x*416,25),13,LIME)
 	txt(p+Vector2(730,216),"%.1f×"%game.controls.sensitivity,19,SNOW,2)
 	var title: String=(game.bus.EXPRESS if game.route.west else game.bus.NAMES)[game.bus.skin] if game.bus.skin<3 else game.bus.TITLES[game.bus.skin]
-	button("Livery",Rect2(p+Vector2(38,252),Vector2(336,58)),"Livery   /   "+title)
-	button("Custom",Rect2(p+Vector2(393,252),Vector2(337,58)),"Load PNG skin")
+	button("Livery",Rect2(p+Vector2(38,252),Vector2(287,58)),"Livery   /   "+title)
+	button("Custom",Rect2(p+Vector2(338,252),Vector2(173,58)),"PNG skin")
+	button("FrameRate",Rect2(p+Vector2(524,252),Vector2(206,58)),"FPS  /  Auto" if not game.fps_lock else "FPS lock  /  %d"%game.fps_lock,game.fps_lock!=0)
 	button("Pace",Rect2(p+Vector2(38,320),Vector2(207,47)),"Pace   /   2×" if game.fast else "Pace   /   1×",game.fast)
 	button("Layout",Rect2(p+Vector2(258,320),Vector2(244,47)),"Cab   /   Left" if game.camera.city_cab else "Cab   /   Right",game.camera.city_cab)
 	button("Hands",Rect2(p+Vector2(515,320),Vector2(215,47)),"Hands ON" if game.camera.hands else "Hands OFF",game.camera.hands)

@@ -57,8 +57,11 @@ func restore(game) -> bool:
 		var preset:=int(data.get("graphics",1))
 		game.protection=preset==0
 		game.reduced=preset<2
-		Engine.max_fps=30 if game.reduced else 60
+		game.apply_frame_limit()
 		game.scale_view()
+	var limit:=int(preference(data,"fps_lock",0,0,90))
+	game.fps_lock=limit if limit in game.FPS_LIMITS else 0
+	game.apply_frame_limit()
 	game.camera.city_cab=data.get("city_cab",true)==true
 	game.camera.wide=data.get("wide",false)==true
 	game.camera.hands=data.get("hands",game.camera.wide)==true
@@ -112,7 +115,7 @@ func save(game, reset := false) -> bool:
 	failed=true
 	var file:=FileAccess.open(temp,FileAccess.WRITE)
 	if not file: return false
-	var payload:=JSON.stringify({"alignment":game.route.city,"depot":game.route.depot,"lateral":game.x,"city":"mirpur-v3","graphics":0 if game.protection else (1 if game.reduced else 2),"patrol":game.patrol.save(),"missions":game.missions.values,"journey":game.journey.save(),"id":next_id,"metres":0 if reset or game.complete else game.s,
+	var payload:=JSON.stringify({"fps_lock":game.fps_lock,"alignment":game.route.city,"depot":game.route.depot,"lateral":game.x,"city":"mirpur-v3","graphics":0 if game.protection else (1 if game.reduced else 2),"patrol":game.patrol.save(),"missions":game.missions.values,"journey":game.journey.save(),"id":next_id,"metres":0 if reset or game.complete else game.s,
 		"active":not reset and not game.complete,"steer":game.controls.mode,"sensitivity":game.controls.sensitivity,
 		"fast":game.fast,"city_cab":game.camera.city_cab,"cockpit":game.camera.view==1,"weather":game.weather.mode,
 		"fuel":game.roadside.fuel,"rested":game.roadside.rested,"paid":game.toll.paid,"next":game.next,"fare":game.fare,"damage":game.damage,"dents":game.bus.dents.hits,"served":game.served,

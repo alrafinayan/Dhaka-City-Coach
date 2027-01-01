@@ -6,10 +6,16 @@ var fracture:MeshInstance3D
 func impact(bus,force:float,side:float,along:float):
 	var hit:=[clampf(force,0.5,25),clampf(side,-1,1),clampf(along,-5.3,5.3)]
 	if hits.size()>=6:
-		var weakest:=0
-		for i in range(1,hits.size()):
-			if hits[i][0]<hits[weakest][0]: weakest=i
-		if hits[weakest][0]>hit[0]: return
+		# Reserve one persistent glass impact per surface until workshop repair.
+		var keep:={}
+		for i in hits.size():
+			var old:Array=hits[i]
+			var zone:=signf(old[2])*2 if absf(old[2])>4.3 else signf(old[1])
+			if old[0]>=8 and (not keep.has(zone) or hits[keep[zone]][0]<old[0]): keep[zone]=i
+		var weakest:=-1
+		for i in hits.size():
+			if i not in keep.values() and (weakest<0 or hits[i][0]<hits[weakest][0]): weakest=i
+		if weakest<0: return
 		hits.remove_at(weakest)
 	hits.append(hit)
 	refresh(bus)

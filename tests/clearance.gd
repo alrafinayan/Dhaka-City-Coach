@@ -30,7 +30,7 @@ func _initialize():
 			b.signs.frame=b.blocks.frame
 			b.boards.frame=b.blocks.frame
 			b.direction_sign(pos,12)
-			test_batch(r,b.boards if r.west else b.signs,pos,"direction")
+			test_batch(r,b.boards if r.west else b.wayfinding,pos,"direction")
 			for j in [0,48]: check(r,b.blocks.verts[j],pos,"support")
 			b=Chunk.new()
 			b.route=r

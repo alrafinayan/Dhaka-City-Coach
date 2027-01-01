@@ -114,10 +114,6 @@ static func draw(h,g):
 	var r:=minf(scale.x,scale.y)*0.79
 	h.draw_set_transform(wheel,g.controls.turn*g.controls.LOCK,Vector2.ONE*r)
 	h.draw_texture_rect(RIM,Rect2(-160,-160,320,320),false,tint)
-	h.draw_line(Vector2(0,-151),Vector2(0,-133),Color("ffc455"),8,true)
-	h.draw_circle(Vector2(0,-9),17,Color("242b31"))
-	h.draw_arc(Vector2(0,-9),16,0,TAU,32,Color("a9b1b6"),2,true)
-	h.draw_line(Vector2(-9,-6),Vector2(9,-12),CYAN,4,true)
 	h.draw_set_transform(Vector2.ZERO)
 	if not h.video_mode:
 		h.horn_pad(wheel,43*r)

@@ -9,16 +9,12 @@ var check_time:=0.0
 var retry:=0.0
 var result_time:=0.0
 var prior_signal:=-1
-var crack_side:=1
-var crack_time:=0.0
 
 func active() -> bool:
 	return collision
 
 func impact(g,strength:float,side:float):
 	if strength<HEAVY_IMPACT: return
-	crack_side=-1 if side<0 else 1
-	crack_time=6.0
 	if collision: return
 	collision=true
 	result_time=0
@@ -48,7 +44,6 @@ func finish(g):
 	g.checkpoint.save(g)
 
 func tick(g,dt:float):
-	crack_time=maxf(0,crack_time-dt)
 	result_time=maxf(0,result_time-dt)
 	if not active(): return
 	var traffic=g.traffic
@@ -91,12 +86,20 @@ func draw(h,g):
 			h.panel(Rect2(start+Vector2(10+386*side,10),Vector2(10,26)),blue if flash==(side==0) else red,4)
 	h.txt(start+Vector2(208,30),text,18,tone,1)
 
-# A brief laminated-glass fracture at the edge of the windscreen keeps
-# the driver's line of sight clear. The pattern is stable between frames.
+# Only the saved windscreen contacts drive the inside view.
 func glass(h):
-	if crack_time<=0: return
-	var centre:=Vector2(h.ws.x*(0.5+0.24*crack_side),h.ws.y*0.414)
-	var opacity:=smoothstep(0,1.4,crack_time)
+	var hits:Array=h.game.bus.dents.hits
+	for hit in hits:
+		if hit[0]<8 or hit[2]<=4.3: continue
+		var centre:=Vector2(h.ws.x*(.5+.238*hit[1]),h.ws.y*.423)
+		var radius:=clampf(hit[0]/14.0,.58,1.55)*minf(h.ws.x/1280,h.ws.y/720)
+		h.draw_set_transform(centre,hit[1]*.31,Vector2.ONE*radius)
+		fracture(h)
+		h.draw_set_transform(Vector2.ZERO)
+
+func fracture(h):
+	var centre:=Vector2.ZERO
+	var opacity:=.94
 	var light:=Color(0.93,0.98,1.0,0.74*opacity)
 	var shade:=Color(0.04,0.09,0.12,0.47*opacity)
 	var prev:=Vector2.ZERO

@@ -78,12 +78,12 @@ func build(type: int, variant: int):
 	var local := (kind==0 and variant in [1,2]) or (kind==5 and variant!=4)
 	var deck := kind==0 and variant==1
 	var panels := Batch.new()
-	if local: tint=Color(["ad2d29","1d775b","ffedbd","387d95"][(variant+kind-1)%4])
+	if local: tint=Color(["ae2226","1d775b","ffedbd","387d95"][(variant+kind-1)%4])
 	if kind==6: tint=Color(["dc8215","e5a133","e3ad31","cc7521"][variant-1])
 	if kind==0 and not local: tint=Color("f3e7c9") if variant==3 else Color("263848")
-	if service==0 and kind in [0,1,2,5,7]:
+	if service==0 and not deck and kind in [0,1,2,5,7]:
 		preload("res://scripts/traffic_panels.gd").attach(self,local,deck)
-		if bus and not deck: tint=Color("14654c") if local else Color("efe0cc")
+		if bus: tint=Color("14654c") if local else Color("efe0cc")
 		if not bus: tint=Color("444856") if kind==2 else Color("b9b9bb") if variant%2 else Color("d6d6d0")
 	if service==2:
 		m.rounded(Vector3(0,0.71,0),Vector3(width,0.89,length),0.16,tint)
@@ -106,17 +106,34 @@ func build(type: int, variant: int):
 		d.box(Vector3(0,1.32,l+0.04),Vector3(0.04,1.76,0.04),INK)
 	elif bus:
 		if local:
-			var row := 0.0 if kind==0 else 0.5
-			var green := Color("00634c") if kind==0 else Color("008785")
+			var row := 0.5
 			for side in [-1,1]:
-				panels.trim(Vector3(side*(w+0.066),1.105,0),length-0.42,0.83,Rect2(0,row+0.002,1,0.496),side*PI/2)
+				if not deck: panels.trim(Vector3(side*(w+0.066),1.105,0),length-0.42,0.83,Rect2(0,row+0.002,1,0.496),side*PI/2)
 				for y in [1.8,1.94,2.35]:
 					d.box(Vector3(side*(w+0.066),y,0),Vector3(0.024,0.032,length-0.52),METAL)
-				m.box(Vector3(side*w,2.67 if kind==5 else 2.96,0),Vector3(0.05,0.17,length-0.44),green)
-				panels.trim(Vector3(0,1.42,side*(l+0.077)),1.72,0.4,Rect2(0.264,row+0.002,0.472,0.496),0 if side==1 else PI)
+				m.box(Vector3(side*w,2.67 if kind==5 else 2.96,0),Vector3(0.05,0.17,length-0.44),tint)
+				if deck: m.box(Vector3(0,3.11,side*(l+0.026)),Vector3(width-.24,.19,.05),tint)
 			if deck:
 				m.rounded(Vector3(0,3.64,0),Vector3(width,1.46,length),0.17,tint)
-				m.rounded(Vector3(0,4.395,0),Vector3(width,0.12,length),0.14,Color("ede6cf"))
+				m.rounded(Vector3(0,4.395,0),Vector3(width,0.12,length),0.14,tint)
+				# Both decks and both faces share the same body paint.
+				m.rounded(Vector3(0,2.21,0),Vector3(width,1.41,length),.14,tint)
+				m.box(Vector3(0,2.18,l),Vector3(width-.29,.94,.06),glass)
+				m.box(Vector3(0,2.18,l+.044),Vector3(.038,.945,.018),INK)
+				m.box(Vector3(0,1.1,l+.024),Vector3(1.39,.49,.052),INK)
+				for j in 7:
+					d.box(Vector3(0,.9+j*.068,l+.062),Vector3(1.36,.027,.031),Color("515559"))
+				for end in [-1,1]:
+					var label=Label3D.new()
+					label.font=preload("res://art/bangla.ttf")
+					label.text="বিআরটিসি"
+					label.pixel_size=.0045
+					label.font_size=58
+					label.outline_size=3
+					label.position=Vector3(0,2.978,end*(l+.081))
+					label.rotation.y=PI if end<0 else 0.
+					label.visibility_range_end=80
+					add_child(label)
 				for side in [-1,1]:
 					m.box(Vector3(0,3.72,side*l),Vector3(width-0.29,0.91,0.045),glass)
 					for j in 9:
@@ -124,8 +141,8 @@ func build(type: int, variant: int):
 					for y in [3.42,3.95]:
 						d.box(Vector3(side*(w+0.042),y,0),Vector3(0.026,0.04,length-0.5),METAL)
 					d.box(Vector3(0,3.72,side*(l+0.04)),Vector3(0.062,0.91,0.05),INK)
-					m.box(Vector3(side*w,3.16,0),Vector3(0.05,0.095,length-0.2),Color("ffdf75"))
-			panels.finish(self,"local",109).layers=16
+					m.box(Vector3(side*w,3.16,0),Vector3(0.05,0.095,length-0.2),tint)
+			if not deck: panels.finish(self,"local",109).layers=16
 		var panes:=Batch.new()
 		for side in [-1,1]:
 			for j in (8 if kind==0 else 5):
@@ -135,8 +152,8 @@ func build(type: int, variant: int):
 		var accent := Color(["eabc46","f58040","50c6aa","f8e6ba"][variant%4])
 		var h := 3.32 if kind==0 else 2.76
 		m.rounded(Vector3(0,0.98,0),Vector3(width,1.36,length),0.165,tint)
-		m.rounded(Vector3(0,2.02,0),Vector3(width*0.99,h-1.58,length*0.99),0.172,INK)
-		m.rounded(Vector3(0,h-0.24,0),Vector3(width,0.43,length),0.21,Color("fbf7df"),0.046)
+		m.rounded(Vector3(0,2.02,0),Vector3(width*0.99,h-1.58,length*0.99),0.172,tint if deck else INK)
+		m.rounded(Vector3(0,h-0.24,0),Vector3(width,0.43,length),0.21,tint if local else Color("fbf7df"),0.046)
 		if not deck: m.box(Vector3(0,h-0.05,0.51),Vector3(1.65,0.31,2.68),METAL)
 		m.box(Vector3(0,h-0.97,-l),Vector3(width*0.92,1.09,0.063),glass)
 		d.box(Vector3(0,h-0.99,-l-0.045),Vector3(0.052,1.06,0.025),INK)
@@ -154,7 +171,7 @@ func build(type: int, variant: int):
 			if not local: d.beam(shoulder,shoulder+Vector3(0,-0.55,-length*0.59),0.105,Color("eee4ce"))
 			for k in 4:
 				d.box(Vector3(side*(w+0.046),0.57,(k-1.5)*length*0.29),Vector3(0.018,0.064,0.16),Color("f4a22b"))
-		logo.board(Vector3(0,h-0.49,-l-0.043),width*0.82,0.437,3,PI)
+		if not deck: logo.board(Vector3(0,h-0.49,-l-0.043),width*0.82,0.437,3,PI)
 		for j in 4:
 			d.box(Vector3(0,0.71+0.064*j,l+0.04),Vector3(width*0.44,0.038,0.026),INK)
 		for side in [-1,1]:
@@ -165,7 +182,7 @@ func build(type: int, variant: int):
 			d.box(Vector3(side*(w+0.013),0.48,0),Vector3(0.028,0.074,length-0.18),INK)
 			for j in 4:
 				d.box(Vector3(side*(w+0.028),0.87,j*0.83-1.24),Vector3(0.027,0.79,0.017),INK)
-			m.box(Vector3(side*(w+0.009),1.31,0),Vector3(0.035,0.18,length),Color("ffdd58"))
+			m.box(Vector3(side*(w+0.009),1.31,0),Vector3(0.035,0.18,length),tint if deck else Color("ffdd58"))
 			for j in (8 if kind==0 else 5):
 				d.box(Vector3(side*w,2.15,l-0.7-j*1.24),Vector3(0.075,0.95,1.09),glass)
 				d.box(Vector3(side*(w+0.042),2.4,l-0.7-j*1.24),Vector3(0.015,0.076,1.08),Color("577280"))
@@ -178,7 +195,10 @@ func build(type: int, variant: int):
 		for j in 5:
 			d.box(Vector3(0,0.61+j*0.083,-l-0.052),Vector3(1.05-j*0.046,0.054,0.05),INK)
 		d.box(Vector3(0,1.25,-l-0.059),Vector3(width*0.86,0.048,0.034),METAL)
-		logo.board(Vector3(0,2.17,l+0.01),2.06,0.53,3)
+		if deck:
+			for side in [-1,1]:
+				logo.board(Vector3(side*(w+.063),2.96,0),1.36,.24,3,side*PI/2)
+		else: logo.board(Vector3(0,2.17,l+0.01),2.06,0.53,3)
 		logo.board(Vector3(0,1.02,l+0.02),1.34,0.39,15)
 	elif kind==6:
 		m.rounded(Vector3(0,1.27,-l+1.02),Vector3(width,1.86,2),0.116,tint)
@@ -330,8 +350,17 @@ func build(type: int, variant: int):
 		if kind not in [3,4] and (kind==6 or service!=0):
 			m.box(Vector3(p.x,0.793,-l-0.025),Vector3(0.398,0.171,0.08),Color("bbd6db"))
 		if kind in [3,4,6] or service!=0: m.box(p,Vector3(0.37,0.21,0.08),Color("9f202b"))
-		red.box(p+Vector3.BACK*0.06,Vector3(0.34,0.17,0.05),Color("ff4531"))
-		if kind not in [3,4]:
+		if deck:
+			var stack:=Vector3(side*(w-.19),.985,l+.097)
+			m.box(stack,Vector3(.186,.473,.045),INK)
+			for n in 2:
+				red.box(stack+Vector3(0,.115*n-.075,.033),Vector3(.134,.064,.016),Color("ff3829"))
+			m.box(Vector3(p.x,p.y,-l-.031),Vector3(.425,.197,.052),INK)
+		else: red.box(p+Vector3.BACK*0.06,Vector3(0.34,0.17,0.05),Color("ff4531"))
+		if deck:
+			for lens in [-1,1]:
+				lamps.oval(Vector3(p.x+lens*.091,p.y,-l-.066),Vector3(.071,.062,.016),Color("fff2db"),10)
+		elif kind not in [3,4]:
 			lamps.box(Vector3(side*0.944,0.806,-l-0.417) if kind==6 and variant%2 else Vector3(p.x,p.y,-l-0.04),Vector3(0.366,0.133,0.08),Color("fffbd1"))
 		elif side==1:
 			lamps.box(Vector3(0,0.82,-1.416) if kind==3 else Vector3(0,1.128,-0.98),Vector3(0.119,0.08,0.031),Color("fffbd1"))
@@ -402,7 +431,9 @@ func build(type: int, variant: int):
 		plate.board(Vector3(0,1.58 if service==2 else 0.84,l+0.091),1.41,0.345,8+service)
 		if service==2: plate.board(Vector3(0,1.012,-l-0.09),1.24,0.29,8+service,PI)
 		plate.finish(self,"station",118)
-	flash.box(Vector3(0,1.04,l+0.074),Vector3(0.21,0.14,0.07),Color.ORANGE)
+	if deck:
+		flash.box(Vector3(0,1.16,l+.13),Vector3(.116,.065,.02),Color.ORANGE)
+	else: flash.box(Vector3(0,1.04,l+0.074),Vector3(0.21,0.14,0.07),Color.ORANGE)
 	flash.box(Vector3(0,1.04,-l-0.074),Vector3(0.21,0.14,0.07),Color.ORANGE)
 	d.box(Vector3(0,0.64,l+0.065),Vector3(0.41,0.16,0.055),Color("f5f3db"))
 	preload("res://scripts/coachwork.gd").fittings(self,m,d,variant,local)
@@ -424,8 +455,9 @@ func build(type: int, variant: int):
 		west_logo.visible=false
 	tail=red.finish(self,"light",145)
 	blink=flash.finish(self,"light",126)
+	blink.hide()
 	headlights=lamps.finish(self,"light",339)
-	if service==0 and kind in [0,1,2,5,7]:
+	if service==0 and not deck and kind in [0,1,2,5,7]:
 		headlights.position=Vector3(0,(0.39 if kind==0 else 0.21) if bus else -0.043,-0.11)
 		tail.position=Vector3(0,0.105 if bus else -0.022,0.059)
 		blink.position.z=-0.074

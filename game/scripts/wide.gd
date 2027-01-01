@@ -122,7 +122,7 @@ func cockpit(h,g):
 	var hub := Vector2(x,y-46)
 	var rot: float=g.controls.turn*g.controls.LOCK
 	h.draw_set_transform(hub,rot,Vector2.ONE*1.05)
-	h.draw_texture_rect(preload("res://art/tour_wheel.svg"),Rect2(-160,-160,320,320),false)
+	h.draw_texture_rect(h.WHEEL,Rect2(-160,-160,320,320),false)
 	h.draw_set_transform(Vector2.ZERO)
 	g.controls.cab_pos=hub
 	if not h.video_mode:
@@ -163,7 +163,7 @@ func instruments(h,g):
 		h.draw_set_transform(left,rot)
 		h.draw_texture_rect(h.WHEEL,Rect2(-96,-96,192,192),false)
 		h.draw_set_transform(Vector2.ZERO)
-		h.horn_pad(left,29)
+		h.horn_pad(left,26)
 	elif c.mode==1:
 		for j in 2: h.button(["Left","Right"][j],Rect2(edge+5+95*j,y-138,85,94),"",c.down("Left" if j==0 else "Right"),true)
 	else:
